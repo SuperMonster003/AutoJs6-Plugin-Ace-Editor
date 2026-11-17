@@ -54,6 +54,7 @@ The AutoJs6 Ace Editor Plugin separates the Ace WebView runtime, JavaScript brid
 - Uses Editor API contract 7 and requires AutoJs6 build 5352 or later and Android API 24 or later.
 - Supports text editing, undo/redo, search and replace, regex and whole-word search, cursor and selection navigation, line operations, breakpoints, comment toggling, and code formatting.
 - The editor supports Edit > Folding > Unfold all / Fold all for every code block, including nested folds and read-only documents, while preserving text, selection and undo history.
+- A long press on a line number (with a mouse, a right-click) opens the breakpoint menu of AutoJs6 to add a breakpoint, a conditional breakpoint or a logpoint, or to edit, enable/disable or remove an existing one; requires AutoJs6 6.8.1, on earlier versions a long press on a line number does nothing.
 - Built on Ace 1.44.0; touch gestures such as tapping, selecting words by double tap or long press, dragging the cursor and selection handles, fling scrolling, pinch zoom and the drag magnifier come from the plugin's own mobile overlay.
 - The host's code editor settings can toggle vector gutter icons, active indent guide highlighting, the editor scrollbars and their auto hide, whitespace in selection, the drag magnifier, symbol occurrence highlighting and the inline completion preview; the magnifier and the inline preview are off by default, and hosts without these settings use the defaults.
 - Includes JavaScript/TypeScript language services and AutoJs6 type declarations with completion, hover, diagnostics, and signature help; JSON files receive syntax diagnostics.
@@ -171,7 +172,7 @@ Normal APK assembly packages the committed, verified LuaLS distribution and does
 Install the generated APK after building:
 
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-universal.apk
+adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-universal.apk
 ```
 
 Then enable `ace-editor` in the AutoJs6 plugin center, fully exit AutoJs6, and restart it. Restart the host after installing, updating, or rolling back the plugin.
@@ -183,6 +184,12 @@ Production installations should use a signature trusted by AutoJs6. In-process p
 ### Release History
 
 ******
+
+# v2.51.0
+
+###### 2026/11/17
+
+* `Feature` A long press on a line number of the gutter opens the breakpoint menu of AutoJs6, to add a breakpoint, a conditional breakpoint or a logpoint, or to edit, enable/disable or remove an existing one; with a mouse, right-click the line number (requires AutoJs6 6.8.1; on earlier versions a long press on a line number does nothing)
 
 # v2.50.0
 
@@ -211,21 +218,6 @@ Production installations should use a signature trusted by AutoJs6. In-process p
 
 * `Feature` Rhino scripts can complete imgui and $imgui: with AutoJs6 Plugin ImGui 1.18.x, completion and descriptions cover functions, window sessions and members of returned objects
 * `Improvement` Bundled declarations upgraded to @sm003/autojs6-dts 4.87.0
-
-# v2.48.0
-
-###### 2026/11/01
-
-* `Feature` Node.js and Bun script completion follows Node.js Runtime 2.1.0 and Bun Runtime 0.22.0: members and returned objects of app, shell, system information, device, sensors, media, colors, files, zip, ui, floaty, web, terminal, compose, automator, auto, ocr, threads, timers, events and other modules match AutoJs6 scripts
-* `Feature` Python, Lua, Java and Kotlin scripts can complete the AutoJs6 language runtime APIs; Python hovers show the literal values of 54 constants
-* `Feature` Java parameters, fields and local variables receive member completion based on their declared types, or the type of a new expression or cast used as their initializer
-* `Feature` Completion for await() and sync(timeout) on Flow objects in Node.js and Bun
-* `Feature` plugins.tools.call / callAsync complete the names of 15 tools from official plugins; other tool names remain supported
-* `Fix` Missing member completion on results of ocr.detect and barcode / qrcode detect
-* `Fix` Some parameter and return types differed from AutoJs6 script modules (engines.stopAllAndToast, util.deprecate, Flow selector conditions, nullable parameters and task options)
-* `Improvement` Bundled declarations upgraded to @sm003/autojs6-dts 4.86.0
-* `Improvement` OCR declarations describe extras, useCls, PP-OCRv3 variant / profile and mergeLine; the static index includes 55 compose component factories and util.versionCodes
-* `Improvement` Node.js and Bun scripts can complete updateAvailable and latestVersionCode in speech.models.list results (requires 3-Macaw Speech 1.4.0 or later)
 
 ##### Complete release history
 

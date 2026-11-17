@@ -54,6 +54,7 @@ AutoJs6 Ace Editor Plugin 將 Ace WebView 運行時, JavaScript bridge, 輸入�
 - 使用 Editor API 契約 7, 需要 AutoJs6 建置 5352 及以上和 Android API 24 及以上.
 - 支援文本編輯, 撤銷/重做, 搜尋及取代, 正則表達式及全詞搜尋, 游標/選區導覽, 行操作, 斷點, 註釋切換和代碼格式化.
 - 編輯器支援 "編輯 > 摺疊 > 全部展開/全部摺疊", 對整份文件的程式碼區塊生效, 支援巢狀摺疊和唯讀文件, 保持文字, 選取範圍及復原記錄不變.
+- 長按行號 (使用滑鼠時右鍵點擊行號) 開啟 AutoJs6 的斷點選單, 可新增斷點, 條件斷點與日誌點, 或編輯, 啟用/停用與移除已有斷點; 需要 AutoJs6 6.8.1, 較早的版本中長按行號不會執行任何操作.
 - 基於 Ace 1.44.0; 點擊, 雙擊/長按選詞, 拖動游標與選取範圍控點, 慣性捲動, 雙指縮放和拖動放大鏡等觸控操作由插件自己的流動端覆蓋層提供.
 - 宿主的程式碼編輯器設定可開關向量邊欄圖示, 目前縮進參考線高亮, 編輯器滾動條及其自動隱藏, 選取範圍內的空白字元, 拖動放大鏡, 同名符號高亮和自動完成內嵌預覽; 拖動放大鏡與內嵌預覽預設關閉, 沒有這些設定的宿主按預設值執行.
 - 內置 JavaScript/TypeScript 語言服務和 AutoJs6 類型聲明, 提供 completion, hover, diagnostics 和 signature help; JSON 僅提供語法診斷.
@@ -171,7 +172,7 @@ Release 構建:
 安裝構建後生成的 APK:
 
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-universal.apk
+adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-universal.apk
 ```
 
 隨後在 AutoJs6 插件中心啟用 `ace-editor`, 完全退出並重新啟動 AutoJs6. 安裝, 更新或回滾插件後都應重新啟動宿主.
@@ -183,6 +184,12 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 ### 發行歷史
 
 ******
+
+# v2.51.0
+
+###### 2026/11/17
+
+* `新增` 行號欄支援長按行號開啟 AutoJs6 的斷點選單, 用於新增斷點, 條件斷點與日誌點, 或編輯, 啟用/停用與移除已有斷點; 使用滑鼠時右鍵點擊行號 (需要 AutoJs6 6.8.1, 較早的版本中長按行號不會執行任何操作)
 
 # v2.50.0
 
@@ -211,21 +218,6 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 
 * `新增` Rhino 腳本可以補全 imgui 與 $imgui: 配合 AutoJs6 Plugin ImGui 1.18.x, 函數, 窗口會話和返回對象的成員都有補全與説明
 * `優化` 捆綁聲明升級至 @sm003/autojs6-dts 4.87.0
-
-# v2.48.0
-
-###### 2026/11/01
-
-* `新增` Node.js 與 Bun 腳本的補全跟隨 Node.js Runtime 2.1.0 與 Bun Runtime 0.22.0: app, shell, 系統信息, device, sensors, media, colors, files, zip, ui, floaty, web, terminal, compose, automator, auto, ocr, threads, timers, events 等模塊與 AutoJs6 腳本一致的成員及其返回對象
-* `新增` Python, Lua, Java 和 Kotlin 腳本可以補全 AutoJs6 語言運行時的 API; Python 懸停顯示 54 個常量的字面值
-* `新增` Java 的參數, 字段和局部變量按聲明類型 (或 new / 強制轉換的初始值的類型) 補全成員
-* `新增` Flow 對象的 await() 與 sync(timeout) 進入 Node.js 與 Bun 的補全
-* `新增` plugins.tools.call / callAsync 補全官方插件的 15 個工具名, 其他工具名仍可使用
-* `修復` ocr.detect 與 barcode / qrcode detect 的結果沒有成員補全的問題
-* `修復` 部分參數與返回類型和 AutoJs6 腳本模塊不一致的問題 (engines.stopAllAndToast, util.deprecate, Flow 的選擇器條件, 可傳 null 的參數與任務選項)
-* `優化` 捆綁聲明升級至 @sm003/autojs6-dts 4.86.0
-* `優化` OCR 聲明補全 extras, useCls, PP-OCRv3 的 variant / profile 與 mergeLine 的説明; 靜態索引補全 55 個 compose 組件工廠與 util.versionCodes
-* `優化` Node.js 和 Bun 腳本的 speech.models.list 結果可以補全 updateAvailable 和 latestVersionCode (需要 3-Macaw Speech 1.4.0 或以上)
 
 ##### 更多發行歷史可參閱
 

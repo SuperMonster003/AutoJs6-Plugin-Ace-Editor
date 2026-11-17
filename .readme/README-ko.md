@@ -54,6 +54,7 @@ AutoJs6 Ace Editor 플러그인은 Ace WebView 런타임, JavaScript 브리지, 
 - Editor API 계약 7를 사용하며 AutoJs6 빌드 5352 이상 및 Android API 24 이상이 필요합니다.
 - 텍스트 편집, 실행 취소/다시 실행, 검색 및 바꾸기, 정규식 및 단어 단위 검색, 커서 및 선택 영역 탐색, 줄 작업, 중단점, 주석 전환 및 코드 서식을 지원합니다.
 - 편집기의 "편집 > 접기 > 모두 펼치기/모두 접기"로 문서 전체의 코드 블록을 제어하며, 중첩된 접기와 읽기 전용 문서를 지원하고 텍스트, 선택 영역 및 실행 취소 기록을 유지.
+- 줄 번호를 길게 누르면 (마우스에서는 오른쪽 클릭) AutoJs6의 중단점 메뉴가 열려 중단점, 조건부 중단점, 로그포인트를 추가하거나 기존 중단점을 편집, 활성화/비활성화, 제거할 수 있음. AutoJs6 6.8.1이 필요하며 이전 버전에서는 줄 번호를 길게 눌러도 아무 동작도 하지 않음.
 - Ace 1.44.0을 기반으로 하며, 탭, 두 번 탭/길게 눌러 단어 선택, 커서와 선택 핸들 드래그, 관성 스크롤, 핀치 확대/축소, 드래그 돋보기 같은 터치 동작은 플러그인 자체의 모바일 오버레이가 제공합니다.
 - 호스트의 코드 편집기 설정에서 벡터 거터 아이콘, 활성 들여쓰기 안내선 강조, 편집기 스크롤 막대와 자동 숨기기, 선택 영역 안의 공백 문자, 드래그 돋보기, 같은 기호 강조, 자동 완성 인라인 미리보기를 켜고 끌 수 있습니다. 돋보기와 인라인 미리보기는 기본적으로 꺼져 있으며, 이 설정이 없는 호스트에서는 기본값으로 동작합니다.
 - JavaScript/TypeScript 언어 서비스와 AutoJs6 타입 선언이 포함되어 있으며 자동 완성, hover, diagnostics 및 signature help를 제공합니다. JSON에는 syntax diagnostics만 제공합니다.
@@ -171,7 +172,7 @@ Ace 자산, 모바일 오버레이 또는 브리지 스크립트를 변경한 �
 빌드 후 생성된 APK를 설치합니다:
 
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-universal.apk
+adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-universal.apk
 ```
 
 그런 다음 AutoJs6 플러그인 센터에서 `ace-editor`를 활성화하고 AutoJs6를 완전히 종료한 후 다시 시작합니다. 플러그인을 설치, 업데이트 또는 롤백한 후에는 호스트를 다시 시작하십시오.
@@ -183,6 +184,12 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 ### 릴리스 기록
 
 ******
+
+# v2.51.0
+
+###### 2026/11/17
+
+* `기능` 줄 번호 영역에서 줄 번호를 길게 누르면 AutoJs6의 중단점 메뉴가 열리며, 중단점, 조건부 중단점, 로그포인트를 추가하거나 기존 중단점을 편집, 활성화/비활성화, 제거하는 데 사용; 마우스에서는 줄 번호를 오른쪽 클릭 (AutoJs6 6.8.1 필요, 이전 버전에서는 줄 번호를 길게 눌러도 아무 동작도 하지 않음)
 
 # v2.50.0
 
@@ -211,21 +218,6 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 
 * `기능` Rhino 스크립트에서 imgui 및 $imgui 완성 지원: AutoJs6 Plugin ImGui 1.18.x와 함께 함수, 창 세션 및 반환 객체 멤버의 완성과 설명 제공
 * `개선` 번들 선언을 @sm003/autojs6-dts 4.87.0으로 업그레이드
-
-# v2.48.0
-
-###### 2026/11/01
-
-* `기능` Node.js 및 Bun 스크립트 완성이 Node.js Runtime 2.1.0 및 Bun Runtime 0.22.0을 반영: app, shell, 시스템 정보, device, sensors, media, colors, files, zip, ui, floaty, web, terminal, compose, automator, auto, ocr, threads, timers, events 등의 멤버와 반환 객체가 AutoJs6 스크립트와 일치
-* `기능` Python, Lua, Java 및 Kotlin 스크립트에서 AutoJs6 언어 런타임 API 완성 지원; Python 호버에 상수 54개의 리터럴 값 표시
-* `기능` Java 매개변수, 필드 및 지역 변수의 선언된 타입 또는 초기값인 new 표현식/형 변환의 타입에 따른 멤버 완성
-* `기능` Node.js 및 Bun에서 Flow 객체의 await() 및 sync(timeout) 완성
-* `기능` plugins.tools.call / callAsync에서 공식 플러그인의 도구 이름 15개 완성, 다른 도구 이름도 계속 사용 가능
-* `수정` ocr.detect 및 barcode / qrcode detect 결과에 멤버 완성이 없던 문제
-* `수정` 일부 매개변수 및 반환 타입이 AutoJs6 스크립트 모듈과 일치하지 않던 문제 (engines.stopAllAndToast, util.deprecate, Flow 선택자 조건, null 허용 매개변수 및 작업 옵션)
-* `개선` 번들 선언을 @sm003/autojs6-dts 4.86.0으로 업그레이드
-* `개선` OCR 선언에 extras, useCls, PP-OCRv3의 variant / profile 및 mergeLine 설명 보완; 정적 인덱스에 compose 구성 요소 팩터리 55개 및 util.versionCodes 추가
-* `개선` Node.js 및 Bun 스크립트의 speech.models.list 결과에서 updateAvailable 및 latestVersionCode 완성 (3-Macaw Speech 1.4.0 이상 필요)
 
 ##### 더 많은 릴리스 기록
 

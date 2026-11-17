@@ -4,6 +4,12 @@
 
 ******
 
+# v2.51.0
+
+###### 2026/11/17
+
+* `Función` Una pulsación larga sobre un número de línea del margen de números de línea abre el menú de puntos de interrupción de AutoJs6, para añadir un punto de interrupción, un punto de interrupción condicional o un punto de registro, o para editar, activar/desactivar o eliminar uno existente; con un ratón, clic derecho sobre el número de línea (requiere AutoJs6 6.8.1; en versiones anteriores una pulsación larga sobre un número de línea no hace nada)
+
 # v2.50.0
 
 ###### 2026/11/17

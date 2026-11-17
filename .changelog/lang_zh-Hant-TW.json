@@ -5,6 +5,12 @@
   "changelog_label_improvement": "優化",
   "changelog_label_dependency": "相依性",
   "$data": {
+    "v2.51.0": {
+      "released_date": "2026/11/17",
+      "feature": [
+        "行號欄支援長按行號開啟 AutoJs6 的中斷點選單, 用於新增中斷點, 條件中斷點與記錄點, 或編輯, 啟用/停用與移除現有中斷點; 使用滑鼠時按右鍵點選行號 (需要 AutoJs6 6.8.1, 較早的版本中長按行號不會執行任何動作)"
+      ]
+    },
     "v2.50.0": {
       "released_date": "2026/11/17",
       "feature": [

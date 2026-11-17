@@ -54,6 +54,7 @@ Le plugin AutoJs6 Ace Editor sépare du fichier APK hôte le runtime Ace WebView
 - Utilise le contrat 7 de Editor API et nécessite AutoJs6 build 5352 ou ultérieur et Android API 24 ou ultérieur.
 - Prend en charge l'édition de texte, l'annulation et le rétablissement, la recherche et le remplacement, la recherche par expression régulière et par mot entier, la navigation du curseur et de la sélection, les opérations sur les lignes, les points d'arrêt, l'activation et la désactivation des commentaires et le formatage du code.
 - Le menu Edition > Pliage > Tout déplier / Tout replier agit sur tous les blocs de code, y compris les plis imbriqués et les documents en lecture seule, sans modifier le texte, la sélection ni l'historique d'annulation.
+- Un appui long sur un numéro de ligne (clic droit avec une souris) ouvre le menu des points d'arrêt d'AutoJs6 pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; nécessite AutoJs6 6.8.1, dans les versions antérieures un appui long sur un numéro de ligne ne fait rien.
 - Basé sur Ace 1.44.0; les gestes tactiles comme le toucher, la sélection de mots par double toucher ou appui long, le déplacement du curseur et des poignées de sélection, le défilement inertiel, le zoom par pincement et la loupe de glissement sont fournis par la couche mobile propre au plugin.
 - Les paramètres de l'éditeur de code de l'hôte permettent d'activer ou de désactiver les icônes vectorielles de la gouttière, la mise en évidence du guide d'indentation actif, les barres de défilement de l'éditeur et leur masquage automatique, les espaces dans la sélection, la loupe de glissement, la mise en évidence des occurrences du symbole et l'aperçu en ligne de la complétion; la loupe et l'aperçu en ligne sont désactivés par défaut, et les hôtes sans ces paramètres utilisent les valeurs par défaut.
 - Inclut des services de langage JavaScript/TypeScript et des déclarations de types AutoJs6 avec complétion, informations au survol, diagnostics et aide à la signature, tandis que le service JSON fournit uniquement des diagnostics syntaxiques.
@@ -171,7 +172,7 @@ L'assemblage APK normal empaquette la distribution LuaLS versionnée et vérifi�
 Installez l'APK généré après la compilation:
 
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-universal.apk
+adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-universal.apk
 ```
 
 Activez ensuite `ace-editor` dans le centre de plugins AutoJs6, quittez complètement AutoJs6, puis redémarrez-le. Redémarrez l'hôte après chaque installation, mise à jour ou retour à une version antérieure du plugin.
@@ -183,6 +184,12 @@ Les installations de production doivent utiliser une signature approuvée par Au
 ### Historique des versions
 
 ******
+
+# v2.51.0
+
+###### 2026/11/17
+
+* `Fonctionnalité` Un appui long sur un numéro de ligne de la gouttière ouvre le menu des points d'arrêt d'AutoJs6, pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; avec une souris, clic droit sur le numéro de ligne (nécessite AutoJs6 6.8.1; dans les versions antérieures, un appui long sur un numéro de ligne ne fait rien)
 
 # v2.50.0
 
@@ -211,21 +218,6 @@ Les installations de production doivent utiliser une signature approuvée par Au
 
 * `Fonctionnalité` Les scripts Rhino complètent imgui et $imgui: avec AutoJs6 Plugin ImGui 1.18.x, les fonctions, sessions de fenêtre et membres des objets retournés disposent de complétions et de descriptions
 * `Amélioration` Déclarations intégrées mises à niveau vers @sm003/autojs6-dts 4.87.0
-
-# v2.48.0
-
-###### 2026/11/01
-
-* `Fonctionnalité` La complétion Node.js et Bun suit Node.js Runtime 2.1.0 et Bun Runtime 0.22.0: les membres et objets retournés de app, shell, des informations système, device, sensors, media, colors, files, zip, ui, floaty, web, terminal, compose, automator, auto, ocr, threads, timers, events et autres modules correspondent aux scripts AutoJs6
-* `Fonctionnalité` Complétion des API des environnements linguistiques AutoJs6 dans les scripts Python, Lua, Java et Kotlin; le survol Python affiche les valeurs littérales de 54 constantes
-* `Fonctionnalité` Complétion des membres des paramètres, champs et variables locales Java selon leur type déclaré ou le type de leur initialisation par new ou conversion de type
-* `Fonctionnalité` Complétion de await() et sync(timeout) des objets Flow dans Node.js et Bun
-* `Fonctionnalité` plugins.tools.call / callAsync complètent les noms de 15 outils des plugins officiels; les autres noms restent utilisables
-* `Correctif` Absence de complétion des membres des résultats de ocr.detect et barcode / qrcode detect
-* `Correctif` Certains types de paramètres et de retours différaient des modules de script AutoJs6 (engines.stopAllAndToast, util.deprecate, conditions de sélecteur Flow, paramètres acceptant null et options de tâche)
-* `Amélioration` Déclarations intégrées mises à niveau vers @sm003/autojs6-dts 4.86.0
-* `Amélioration` Les déclarations OCR décrivent extras, useCls, variant / profile de PP-OCRv3 et mergeLine; l'index statique inclut 55 fabriques de composants compose et util.versionCodes
-* `Amélioration` Complétion de updateAvailable et latestVersionCode dans les résultats de speech.models.list pour Node.js et Bun (nécessite 3-Macaw Speech 1.4.0 ou ultérieur)
 
 ##### Pour plus d'historique des versions
 

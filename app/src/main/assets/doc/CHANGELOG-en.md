@@ -4,6 +4,12 @@
 
 ******
 
+# v2.51.0
+
+###### 2026/11/17
+
+* `Feature` A long press on a line number of the gutter opens the breakpoint menu of AutoJs6, to add a breakpoint, a conditional breakpoint or a logpoint, or to edit, enable/disable or remove an existing one; with a mouse, right-click the line number (requires AutoJs6 6.8.1; on earlier versions a long press on a line number does nothing)
+
 # v2.50.0
 
 ###### 2026/11/17

@@ -54,6 +54,7 @@ AutoJs6 Ace Editor Plugin 将 Ace WebView 运行时, JavaScript bridge, 输入�
 - 使用 Editor API 契约 7, 需要 AutoJs6 构建 5352 及以上和 Android API 24 及以上.
 - 支持文本编辑, 撤销/重做, 搜索替换, 正则与整词查找, 光标/选区导航, 行操作, 断点, 注释切换和代码格式化.
 - 编辑器支持 "编辑 > 折叠 > 全部展开/全部折叠", 对整个文档的代码块生效, 支持嵌套折叠和只读文档, 保持文本, 选区及撤销历史不变.
+- 长按行号 (使用鼠标时右键点击行号) 打开 AutoJs6 的断点菜单, 可添加断点, 条件断点与日志点, 或编辑, 启用/停用与移除已有断点; 需要 AutoJs6 6.8.1, 更早的版本中长按行号不做任何操作.
 - 基于 Ace 1.44.0; 点击, 双击/长按选词, 拖动光标与选区手柄, 惯性滚动, 双指缩放和拖拽放大镜等触摸操作由插件自己的移动端覆盖层提供.
 - 宿主的代码编辑器设置可开关矢量边栏图标, 当前缩进参考线高亮, 编辑器滚动条及其自动隐藏, 选区内空白符, 拖拽放大镜, 同名符号高亮和补全内联预览; 拖拽放大镜与内联预览默认关闭, 没有这些设置的宿主按默认值运行.
 - 内置 JavaScript/TypeScript 语言服务和 AutoJs6 类型声明, 提供补全, hover, diagnostics 与 signature help; JSON 文件支持语法诊断.
@@ -171,7 +172,7 @@ Release 构建:
 构建后安装生成的 APK:
 
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-universal.apk
+adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-universal.apk
 ```
 
 随后在 AutoJs6 插件中心启用 `ace-editor`, 完全退出并重新启动 AutoJs6. 安装, 更新或回滚插件后都应重启宿主.
@@ -183,6 +184,12 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 ### 发行历史
 
 ******
+
+# v2.51.0
+
+###### 2026/11/17
+
+* `新增` 行号栏支持长按行号打开 AutoJs6 的断点菜单, 用于添加断点, 条件断点与日志点, 或编辑, 启用/停用与移除已有断点; 使用鼠标时右键点击行号 (需要 AutoJs6 6.8.1, 更早的版本中长按行号不做任何操作)
 
 # v2.50.0
 
@@ -211,21 +218,6 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 
 * `新增` Rhino 脚本可以补全 imgui 与 $imgui: 配合 AutoJs6 Plugin ImGui 1.18.x, 函数, 窗口会话和返回对象的成员都有补全与说明
 * `优化` 捆绑声明升级至 @sm003/autojs6-dts 4.87.0
-
-# v2.48.0
-
-###### 2026/11/01
-
-* `新增` Node.js 与 Bun 脚本的补全跟随 Node.js Runtime 2.1.0 与 Bun Runtime 0.22.0: app, shell, 系统信息, device, sensors, media, colors, files, zip, ui, floaty, web, terminal, compose, automator, auto, ocr, threads, timers, events 等模块与 AutoJs6 脚本一致的成员及其返回对象
-* `新增` Python, Lua, Java 和 Kotlin 脚本可以补全 AutoJs6 语言运行时的 API; Python 悬停显示 54 个常量的字面值
-* `新增` Java 的参数, 字段和局部变量按声明类型 (或 new / 强制转换的初始值的类型) 补全成员
-* `新增` Flow 对象的 await() 与 sync(timeout) 进入 Node.js 与 Bun 的补全
-* `新增` plugins.tools.call / callAsync 补全官方插件的 15 个工具名, 其他工具名仍可使用
-* `修复` ocr.detect 与 barcode / qrcode detect 的结果没有成员补全的问题
-* `修复` 部分参数与返回类型和 AutoJs6 脚本模块不一致的问题 (engines.stopAllAndToast, util.deprecate, Flow 的选择器条件, 可传 null 的参数与任务选项)
-* `优化` 捆绑声明升级至 @sm003/autojs6-dts 4.86.0
-* `优化` OCR 声明补全 extras, useCls, PP-OCRv3 的 variant / profile 与 mergeLine 的说明; 静态索引补全 55 个 compose 组件工厂与 util.versionCodes
-* `优化` Node.js 和 Bun 脚本的 speech.models.list 结果可以补全 updateAvailable 和 latestVersionCode (需要 3-Macaw Speech 1.4.0 或以上)
 
 ##### 更多发行历史可参阅
 

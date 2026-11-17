@@ -54,6 +54,7 @@ AutoJs6 Ace Editor Plugin は, Ace WebView ランタイム, JavaScript ブリッ
 - Editor API 契約 7 を使用し, AutoJs6 ビルド 5352 以降と Android API 24 以降が必要です.
 - テキスト編集, 元に戻す/やり直し, 検索と置換, 正規表現検索と単語単位検索, カーソルと選択範囲の移動, 行操作, ブレークポイント, コメントの切り替え, コード整形に対応します.
 - エディターで "編集 > 折りたたみ > すべて展開/すべて折りたたみ" に対応. 入れ子の折りたたみや読み取り専用文書を含む文書全体のコードブロックを操作し, テキスト, 選択範囲と元に戻す履歴を維持.
+- 行番号の長押し (マウスでは右クリック) で AutoJs6 のブレークポイントメニューを開き, ブレークポイント, 条件付きブレークポイント, ログポイントの追加や既存のブレークポイントの編集, 有効/無効の切り替え, 削除が可能. AutoJs6 6.8.1 が必要で, それ以前のバージョンでは行番号を長押ししても何も起こらない.
 - Ace 1.44.0 をベースとし, タップ, ダブルタップ/長押しによる単語選択, カーソルと選択ハンドルのドラッグ, 慣性スクロール, ピンチズーム, ドラッグ時の拡大鏡などのタッチ操作はプラグイン独自のモバイルオーバーレイが提供します.
 - ホストのコードエディタ設定で, ベクター形式のガターアイコン, 現在のインデントガイドの強調, エディタ独自のスクロールバーとその自動非表示, 選択範囲内の空白文字, ドラッグ時の拡大鏡, 同じシンボルの強調, 補完のインラインプレビューを切り替えられます. 拡大鏡とインラインプレビューは既定でオフで, これらの設定がないホストでは既定値で動作します.
 - JavaScript/TypeScript 言語サービスと AutoJs6 型宣言を内蔵し, 補完, hover, diagnostics, signature help を提供します. JSON には syntax diagnostics のみを提供します.
@@ -171,7 +172,7 @@ Ace アセット, モバイルオーバーレイ, ブリッジスクリプトを
 ビルド後に生成された APK をインストールします:
 
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-universal.apk
+adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-universal.apk
 ```
 
 次に AutoJs6 のプラグインセンターで `ace-editor` を有効にし, AutoJs6 を完全に終了してから再起動します. プラグインのインストール, 更新, またはロールバック後はホストを再起動してください.
@@ -183,6 +184,12 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 ### リリース履歴
 
 ******
+
+# v2.51.0
+
+###### 2026/11/17
+
+* `機能` 行番号欄で行番号を長押しすると AutoJs6 のブレークポイントメニューを開けるように対応, ブレークポイント, 条件付きブレークポイント, ログポイントの追加や既存のブレークポイントの編集, 有効/無効の切り替え, 削除に使用; マウスでは行番号を右クリック (AutoJs6 6.8.1 が必要, それ以前のバージョンでは行番号を長押ししても何も起こらない)
 
 # v2.50.0
 
@@ -211,21 +218,6 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.50.0-u
 
 * `機能` Rhino スクリプトで imgui と $imgui を補完: AutoJs6 Plugin ImGui 1.18.x と組み合わせると, 関数, ウィンドウセッション, 戻り値オブジェクトのメンバーの補完と説明を利用可能
 * `改善` 同梱の宣言を @sm003/autojs6-dts 4.87.0 に更新
-
-# v2.48.0
-
-###### 2026/11/01
-
-* `機能` Node.js と Bun の補完を Node.js Runtime 2.1.0 と Bun Runtime 0.22.0 に対応: app, shell, システム情報, device, sensors, media, colors, files, zip, ui, floaty, web, terminal, compose, automator, auto, ocr, threads, timers, events などのメンバーと戻り値オブジェクトを AutoJs6 スクリプトと統一
-* `機能` Python, Lua, Java, Kotlin スクリプトで AutoJs6 言語ランタイムの API を補完; Python のホバー表示で 54 個の定数のリテラル値を表示
-* `機能` Java の引数, フィールド, ローカル変数のメンバーを宣言型, または初期値の new 式/キャストの型に基づいて補完
-* `機能` Node.js と Bun で Flow オブジェクトの await() と sync(timeout) を補完
-* `機能` plugins.tools.call / callAsync で公式プラグインの 15 個のツール名を補完; 他のツール名も使用可能
-* `修正` ocr.detect と barcode / qrcode detect の結果にメンバー補完がなかった問題
-* `修正` 一部の引数型と戻り値型が AutoJs6 スクリプトのモジュールと一致しなかった問題 (engines.stopAllAndToast, util.deprecate, Flow のセレクター条件, null を許容する引数とタスクオプション)
-* `改善` 同梱の宣言を @sm003/autojs6-dts 4.86.0 に更新
-* `改善` OCR 宣言に extras, useCls, PP-OCRv3 の variant / profile と mergeLine の説明を追加; 静的インデックスに 55 個の compose コンポーネントファクトリーと util.versionCodes を追加
-* `改善` Node.js と Bun の speech.models.list の結果で updateAvailable と latestVersionCode を補完 (3-Macaw Speech 1.4.0 以降が必要)
 
 ##### その他のリリース履歴
 
