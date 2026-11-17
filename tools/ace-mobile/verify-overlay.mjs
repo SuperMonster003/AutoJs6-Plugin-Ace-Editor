@@ -346,6 +346,49 @@ function verifyImprovements() {
     const gutterAfterScroll = runOverlay(named("gutter tap after a scroll"), gutterHost);
     check(entries(gutterAfterScroll, "host.onGutterTap").length === 1, "a gutter tap after a scroll was not reported");
 
+    // 3-Probe Debugger P8.6: when the host handles gutter long presses, a gutter touch resting for the long press time
+    // goes to the host once (its breakpoint menu); the touch then taps, scrolls and restarts nothing. Quick taps and
+    // drags stay as they are, and a host that declines leaves the held touch as before.
+    const longPressHost = (accept) => (env) => ({
+        ...gutterHost(env),
+        isGutterLongPressEnabled: () => true,
+        onGutterLongPress: (target, x, y) => {
+            env.record("host.onGutterLongPress", target.label, x, y);
+            return accept;
+        },
+    });
+    const withoutHost = (trace) => trace.filter((entry) => !String(entry[0]).startsWith("host."));
+    const gutterHeld = { steps: [{ down: [10, 30], target: "gutterCell" }, { wait: 600 }, { up: [10, 30], target: "gutterCell" }, { wait: 300 }] };
+    const longPressed = runOverlay(gutterHeld, longPressHost(true));
+    check(JSON.stringify(entries(longPressed, "host.onGutterLongPress")) === JSON.stringify([["host.onGutterLongPress", "gutter-cell", 10, 30]]), `gutter long press reported ${JSON.stringify(entries(longPressed, "host.onGutterLongPress"))}`);
+    check(!has(longPressed, "host.onGutterTap") && !has(longPressed, "selection.selectWord"), "a gutter long press also tapped or selected a word");
+    for (const name of ["editor.focus", "autojs.showSoftInput", "autojs.performLongPressFeedback", "selection.moveToPosition", "editor.startActionMode", "editor.startActionModeIfSelectionInView"]) {
+        check(!has(afterLift(longPressed), name), `the lift after a gutter long press called ${name}`);
+    }
+    const longPressThenMove = runOverlay({
+        steps: [{ down: [10, 300], target: "gutterCell" }, { wait: 600 }, { move: [10, 200], target: "gutterCell" }, { wait: 16 }, { move: [10, 100], target: "gutterCell" }, { wait: 16 }, { up: [10, 100], target: "gutterCell" }, { wait: 300 }],
+    }, longPressHost(true));
+    check(entries(longPressThenMove, "host.onGutterLongPress").length === 1, "a gutter long press followed by a move was not reported");
+    check(final(longPressThenMove).scrollTop === 0, `the finger moving on after a gutter long press scrolled to ${final(longPressThenMove).scrollTop}`);
+    const quickGutterTap = runOverlay(named("B2 gutter tap"), longPressHost(true));
+    check(entries(quickGutterTap, "host.onGutterTap").length === 1 && !has(quickGutterTap, "host.onGutterLongPress"), "a quick gutter tap was not a tap when long presses are handled");
+    const gutterDragHandled = runOverlay({
+        setup: (env) => env.renderer.scrollTo(0, 400),
+        steps: [{ down: [10, 300], target: "gutterCell" }, { wait: 16 }, { move: [10, 260], target: "gutterCell" }, { wait: 16 }, { move: [10, 200], target: "gutterCell" }, { wait: 600 }, { up: [10, 200], target: "gutterCell" }, { wait: 300 }],
+    }, longPressHost(true));
+    check(final(gutterDragHandled).scrollTop > 400 && !has(gutterDragHandled, "host.onGutterLongPress"), "a gutter drag resting before the lift long-pressed or did not scroll");
+    const declined = runOverlay(gutterHeld, longPressHost(false));
+    check(entries(declined, "host.onGutterLongPress").length === 1, "a declined gutter long press was not offered to the host");
+    check(JSON.stringify(withoutHost(declined)) === JSON.stringify(withoutHost(gutterHold)), "a declined gutter long press changed the held touch");
+    const disabled = runOverlay(gutterHeld, (env) => ({ ...longPressHost(true)(env), isGutterLongPressEnabled: () => false }));
+    check(!has(disabled, "host.onGutterLongPress") && JSON.stringify(disabled) === JSON.stringify(gutterHold), "a held gutter touch changed while the host does not handle long presses");
+    const textLongPress = runOverlay(named("B4 long press without selection selects a word"), longPressHost(true));
+    check(has(textLongPress, "selection.selectWord") && !has(textLongPress, "host.onGutterLongPress"), "a long press in the text went to the gutter handler");
+    const twoFingers = runOverlay({
+        steps: [{ down: [10, 30], target: "gutterCell" }, { wait: 100 }, { down2: [[10, 30], [10, 200]], target: "gutterCell" }, { wait: 600 }, { up: [10, 30], target: "gutterCell" }, { wait: 300 }],
+    }, longPressHost(true));
+    check(!has(twoFingers, "host.onGutterLongPress"), "a second finger did not stop the gutter long press");
+
     // B18: a tap on Ace's overflow button toggles soft wrap like a mouse click and does not move the cursor.
     const overflow = runOverlay({
         steps: [{ down: at(3, 20), target: "overflowButton" }, { wait: 40 }, { up: at(3, 20), target: "overflowButton" }, { wait: 400 },

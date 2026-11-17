@@ -53,6 +53,16 @@ class AceBridge(
     }
 
     @JavascriptInterface
+    fun notifyGutterLongPress(line: Int, stateJson: String?) {
+        editor.handleGutterLongPress(line, stateJson)
+    }
+
+    @JavascriptInterface
+    fun isGutterLongPressEnabled(): Boolean {
+        return editor.bridgeGutterLongPressEnabled()
+    }
+
+    @JavascriptInterface
     fun notifyError(message: String?) {
         editor.handleError(message.orEmpty())
     }

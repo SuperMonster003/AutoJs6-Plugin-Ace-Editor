@@ -11,7 +11,8 @@
 //   - a touch near the cursor or selection anchor handle drags it; any other touch scrolls and may fling, unless the
 //     finger rested before it was lifted;
 //   - a touch on the gutter scrolls like the text; a tap there is passed to the host (breakpoints, diagnostics)
-//     without focusing the editor;
+//     without focusing the editor; when the host handles gutter long presses (3-Probe Debugger P8.6), a 500 ms long
+//     press there is passed to it too (its breakpoint menu) and the touch then neither taps nor scrolls;
 //   - a tap on Ace's long line overflow button toggles soft wrap, as a mouse click does;
 //   - with Ace's customScrollbar option a touch on a visible scrollbar drags its thumb (A5-3).
 // tools/ace-mobile/verify-overlay.mjs replays the recorded touch scenarios against the previous editor build; the
@@ -63,7 +64,9 @@ ace.define(
             ANCHOR: "anchor",
             SCROLL: "scroll",
             LONG_TAP: "long_tap",
-            SCROLLBAR: "scrollbar"
+            SCROLLBAR: "scrollbar",
+            // The host took a long press on the gutter (P8.6); the rest of the touch is ignored.
+            GUTTER_LONG_PRESS: "gutter_long_press"
         };
 
         // Selection handles sit under the caret, 0.75 line below the caret's top. Distances are squared and
@@ -114,6 +117,8 @@ ace.define(
             this.lastMoveTime = 0;
             this.handleDragging = false;
             this.gutterTouch = false;
+            // The element a gutter touch started on, passed to the host with a long press.
+            this.gutterTarget = null;
             // Set when this touch showed the insertion toolbar; the touch then asks for no other toolbar.
             this.insertionRequested = false;
         }
@@ -141,6 +146,29 @@ ace.define(
             if (this.longPressTimer) {
                 clearTimeout(this.longPressTimer);
                 this.longPressTimer = null;
+            }
+        };
+
+        // Whether a long press on the gutter goes to the host: only when it handles them (P8.6). Otherwise a gutter touch
+        // held for the long press time does nothing, as before.
+        TouchGestures.prototype.gutterLongPressEnabled = function() {
+            return typeof this.options.onGutterLongPress === "function" &&
+                typeof this.options.isGutterLongPressEnabled === "function" &&
+                !!this.options.isGutterLongPressEnabled();
+        };
+
+        // The gutter touch rested for the long press time. The host opens its breakpoint menu (and gives the haptic
+        // feedback); the touch then ends without a tap and its later moves scroll nothing. When the host declines (a
+        // fold widget, hidden breakpoint markers) the touch goes on as a held gutter touch.
+        TouchGestures.prototype.onGutterLongPress = function() {
+            this.longPressTimer = null;
+            if (!this.gutterTouch || !this.tapPossible || this.scrolled) {
+                return;
+            }
+            if (this.options.onGutterLongPress(this.gutterTarget, this.origin.x, this.origin.y)) {
+                this.tapPossible = false;
+                this.lastTap = { time: 0, x: 0, y: 0 };
+                this.gesture = Gesture.GUTTER_LONG_PRESS;
             }
         };
 
@@ -457,9 +485,11 @@ ace.define(
             this.origin.time = e.timeStamp;
             this.lastMoveTime = e.timeStamp;
             this.insertionRequested = false;
-            // The gutter scrolls like the text but never drags a handle or long-presses. Preventing its touchstart also
-            // keeps the browser from synthesizing the mouse events on which Ace focuses the editor.
+            // The gutter scrolls like the text but never drags a handle or selects; its long press goes to the host when
+            // the host handles it. Preventing its touchstart also keeps the browser from synthesizing the mouse events
+            // on which Ace focuses the editor.
             this.gutterTouch = this.isInGutter(e.target);
+            this.gutterTarget = this.gutterTouch ? e.target : null;
 
             var bar = touches.length === 1 && !this.gutterTouch ? this.scrollbarUnder(e.target) : null;
             if (bar) {
@@ -488,6 +518,8 @@ ace.define(
             if (this.gesture !== Gesture.ZOOM && touches.length === 1) {
                 if (!this.gutterTouch) {
                     this.longPressTimer = setTimeout(this.onLongPress.bind(this), LONG_PRESS_MS);
+                } else if (this.gutterLongPressEnabled()) {
+                    this.longPressTimer = setTimeout(this.onGutterLongPress.bind(this), LONG_PRESS_MS);
                 }
                 this.tapPossible = true;
             }
@@ -499,6 +531,11 @@ ace.define(
             var touches = e.touches;
             if (this.gesture === Gesture.ZOOM) {
                 // Pinch zoom belongs to the bridge, which handles it in the capture phase.
+                return;
+            }
+            if (this.gesture === Gesture.GUTTER_LONG_PRESS) {
+                // The host shows its breakpoint menu; the finger moving on scrolls nothing.
+                e.preventDefault();
                 return;
             }
             if (touches.length > 1) {
@@ -579,6 +616,11 @@ ace.define(
             this.hideMagnifier();
             this.setHandleDragging(false);
             if (this.gesture === Gesture.ZOOM) {
+                this.gesture = Gesture.NONE;
+                return;
+            }
+            if (this.gesture === Gesture.GUTTER_LONG_PRESS) {
+                // No tap, no fling and no selection toolbar over the host's breakpoint menu.
                 this.gesture = Gesture.NONE;
                 return;
             }
@@ -697,6 +739,9 @@ ace.define(
 
         // options.isMagnifierEnabled(): whether handle drags show the magnifier.
         // options.onGutterTap(target, clientX, clientY): a tap on the gutter (breakpoints, diagnostics).
+        // options.isGutterLongPressEnabled(): whether a long press on the gutter goes to options.onGutterLongPress.
+        // options.onGutterLongPress(target, clientX, clientY): a long press on the gutter (the host's breakpoint menu,
+        // P8.6); returns true when the host took it.
         // options.isScrollbarHidden(vertical): whether the host has hidden a scrollbar, which then cannot be grabbed.
         // options.onScrollbarDrag(active): a finger starts or stops dragging a scrollbar thumb.
         // options.onHandleDrag(active): a finger starts or stops dragging the cursor or the selection anchor.
@@ -760,7 +805,8 @@ ace.define(
 
     // Installs the overlay right after ace.edit(). options.isMagnifierEnabled(): host setting;
     // options.onRecoverableError(scope, error): reports the capture fallback; options.onGutterTap,
-    // options.isScrollbarHidden, options.onScrollbarDrag and options.onHandleDrag are passed to the touch listeners.
+    // options.isGutterLongPressEnabled, options.onGutterLongPress, options.isScrollbarHidden, options.onScrollbarDrag
+    // and options.onHandleDrag are passed to the touch listeners.
     function install(editor, options) {
         options = options || {};
         var state = {
@@ -813,6 +859,8 @@ ace.define(
                 capture: state.fallbackCapture,
                 isMagnifierEnabled: options.isMagnifierEnabled,
                 onGutterTap: options.onGutterTap,
+                isGutterLongPressEnabled: options.isGutterLongPressEnabled,
+                onGutterLongPress: options.onGutterLongPress,
                 isScrollbarHidden: options.isScrollbarHidden,
                 onScrollbarDrag: options.onScrollbarDrag,
                 onHandleDrag: options.onHandleDrag

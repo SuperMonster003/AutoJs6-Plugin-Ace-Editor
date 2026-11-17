@@ -76,7 +76,11 @@ class AceEditorPluginSession internal constructor(
     private var foundLength = 0
     private var destroyed = false
 
+    // The host handles gutter long presses (AutoJs6 3-Probe Debugger P8.6); earlier hosts lack the callback.
+    private var hostHandlesGutterLongPress = AceHostCallbacks.handlesGutterLongPress(config.extras)
+
     init {
+        editor.gutterLongPressEnabled = hostHandlesGutterLongPress
         editor.listener = createEditorListener()
         editor.onUserTouchInTextArea = callback::onUserTouchInTextArea
         editor.onTextSizeSpChangedByGesture = { size, persist ->
@@ -502,6 +506,14 @@ class AceEditorPluginSession internal constructor(
             enabled: Boolean,
             state: AceCodeEditor.AceEditorState,
         ) = callback.onBreakpointChanged(line, enabled, state.toPluginState())
+
+        override fun onGutterLongPress(line: Int, state: AceCodeEditor.AceEditorState) {
+            if (!hostHandlesGutterLongPress) return
+            if (!AceGutterLongPressRelay.deliver(callback, line, state.toPluginState())) {
+                hostHandlesGutterLongPress = false
+                editor.gutterLongPressEnabled = false
+            }
+        }
 
         override fun onHistoryOperation(token: String, undo: Boolean) = callback.onHistoryOperation(
             token,

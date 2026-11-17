@@ -16,6 +16,8 @@ internal object AceEditorMetadata {
         "embeddedView",
         "definitionNavigation",
         "fonts",
+        // AutoJs6 3-Probe Debugger P8.6: long presses on line numbers reach hosts that list the callback.
+        "gutterLongPress",
         "projectDiagnostics",
         "projectRename",
         "semanticCompletion",

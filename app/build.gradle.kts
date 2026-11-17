@@ -671,6 +671,11 @@ androidComponents {
 
 dependencies {
     implementation(files("$rootDir/libs/common-plugin-api.aar"))
+    // Editor API supplied by the host at run time (compileOnly): the release AAR of AutoJs6
+    // `:plugin-api:editor-api:assembleRelease` at d1a141ab0 (editor contract 7 with the optional gutter long press
+    // callback of 3-Probe Debugger P8.6), 78407 bytes, SHA-256 85c8c38d375e3452b01266f1a9fef659e2c0f3e7b32ef918cb5c7ffa3f5d3bd3.
+    // zh-CN: 编辑器 API 由宿主在运行时提供 (compileOnly): AutoJs6 `d1a141ab0` 的 `:plugin-api:editor-api:assembleRelease` 产出的
+    // release AAR (编辑器契约 7, 含 3-Probe Debugger P8.6 的可选行号长按回调), 78407 字节, SHA-256 见上.
     compileOnly(files("$rootDir/libs/editor-api.aar"))
     testImplementation(files("$rootDir/libs/editor-api.aar"))
     // Shared download kit of the official plugins (AutoJs6 plugin-center roadmap phase 2, D22 / D26 / T31): the release AAR

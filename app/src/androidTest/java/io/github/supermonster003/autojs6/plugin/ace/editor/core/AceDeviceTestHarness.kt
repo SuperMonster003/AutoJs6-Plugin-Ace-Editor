@@ -270,6 +270,18 @@ internal class AceDeviceTestHarness private constructor(
         return toScreen(css)
     }
 
+    /** The middle of the line number of [row] in the gutter. */
+    fun gutterPoint(row: Int): Point {
+        val css = evaluateJson(
+            "(function() { var r = window.editor.renderer; var g = r.\$gutter.getBoundingClientRect(); " +
+                "var p = r.textToScreenCoordinates($row, 0); " +
+                "return { x: g.left + g.width / 2, y: p.pageY + r.lineHeight / 2, dpr: window.devicePixelRatio }; })()",
+        )
+        return toScreen(css)
+    }
+
+    fun hasBreakpoint(row: Int): Boolean = evaluateBoolean("window.editor.session.getBreakpoints()[$row]")
+
     fun cssToScreen(x: Double, y: Double): Point =
         toScreen(JSONObject().put("x", x).put("y", y).put("dpr", evaluate("window.devicePixelRatio").toDouble()))
 
@@ -528,12 +540,15 @@ internal class AceDeviceTestHarness private constructor(
 
         /**
          * Opens [document] in a new editor. [preferences] are host preferences applied before the session starts (the
-         * editor reads some options only while starting) and restored when the harness closes.
+         * editor reads some options only while starting) and restored when the harness closes. [extras] is the
+         * session's `EditorPluginSessionConfig.extras`, as a host gives it; [hostCallback] also gets every callback.
          */
         fun open(
             document: String,
             documentPath: String = "/data/local/tmp/autojs6-device-test.js",
             preferences: Map<String, Any?> = emptyMap(),
+            extras: android.os.Bundle? = null,
+            hostCallback: EditorPluginCallback? = null,
         ): AceDeviceTestHarness {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             // `-e aceWebViewDebugging true` lets a person inspect a test page with DevTools
@@ -559,10 +574,20 @@ internal class AceDeviceTestHarness private constructor(
                         hostVersionCode = 6000L,
                         storageDirectoryPath = File(context.cacheDir, "ace-device-test-fonts").absolutePath,
                         documentPath = documentPath,
+                        extras = extras,
                     ),
                     callback = object : EditorPluginCallback {
                         override fun onReady(state: EditorPluginState) {
+                            hostCallback?.onReady(state)
                             ready.countDown()
+                        }
+
+                        override fun onBreakpointChanged(line: Int, enabled: Boolean, state: EditorPluginState) {
+                            hostCallback?.onBreakpointChanged(line, enabled, state)
+                        }
+
+                        override fun onGutterLongPress(line: Int, state: EditorPluginState) {
+                            hostCallback?.onGutterLongPress(line, state)
                         }
                     },
                 )

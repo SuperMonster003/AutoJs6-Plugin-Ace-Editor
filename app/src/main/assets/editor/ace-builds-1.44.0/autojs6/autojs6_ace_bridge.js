@@ -117,6 +117,10 @@
     // Touch behavior of the Ace 1.4.12 Auto.js build on top of Ace 1.44.0 (autojs6/mobile/).
     var mobileOverlay = null;
     var touchMagnifierEnabled = false;
+    // Whether the host handles long presses on the gutter (3-Probe Debugger P8.6), read once while the page starts.
+    var gutterLongPressEnabled = false;
+    // When a finger last touched the editor; a context menu right after it did not come from a mouse.
+    var lastTouchStartTime = 0;
     // A finger drags the cursor or the selection anchor (reported by the overlay).
     var touchHandleDragActive = false;
     var scrollbarAutoHideEnabled = true;
@@ -6201,6 +6205,55 @@
         return true;
     }
 
+    // A long press of the mobile overlay on the gutter, or a secondary click there (3-Probe Debugger P8.6): the host
+    // opens its breakpoint menu for the row, as for a long press on a line number of its native editor, and gives the
+    // haptic feedback. Only when the host handles it (isGutterLongPressEnabled); not on fold widgets, and not while
+    // the host hides the breakpoint markers (taps then toggle nothing either). Returns true when the host was told.
+    function handleGutterLongPress(target, clientX, clientY) {
+        if (!gutterLongPressEnabled || !breakpointMarkersEnabled || !editor || !session) {
+            return false;
+        }
+        var cell = findGutterCell(target);
+        if (!cell) {
+            return false;
+        }
+        var point = { clientX: clientX, clientY: clientY };
+        if (foldMarkersEnabled && isGutterFoldWidgetEvent(target, point, cell)) {
+            return false;
+        }
+        var position = positionFromDomEvent(point);
+        if (!position) {
+            return false;
+        }
+        var row = clampRow(position.row);
+        callBridge("notifyGutterLongPress", [row, lightweightStateJson()]);
+        callBridge("notifyEvent", ["gutterLongPress", JSON.stringify({ row: row })]);
+        return true;
+    }
+
+    var GUTTER_CONTEXT_MENU_AFTER_TOUCH_MS = 1500;
+
+    // A mouse's secondary click on a line number opens the same menu (P8.6). The overlay prevents the touchstart, so
+    // Chrome raises no context menu for a finger; a context menu right after a touch is ignored all the same.
+    function installGutterContextMenu() {
+        if (!editor || !editor.container || !editor.container.addEventListener) {
+            return;
+        }
+        editor.container.addEventListener("touchstart", function() {
+            lastTouchStartTime = Date.now();
+        }, { capture: true, passive: true });
+        editor.container.addEventListener("contextmenu", function(event) {
+            if (!gutterLongPressEnabled || !findGutterCell(event.target) ||
+                Date.now() - lastTouchStartTime < GUTTER_CONTEXT_MENU_AFTER_TOUCH_MS) {
+                return;
+            }
+            if (handleGutterLongPress(event.target, event.clientX, event.clientY)) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
+    }
+
     function getDiagnosticWidgetAtRow(row) {
         if (!session || !session.widgetManager || typeof session.widgetManager.getWidgetsAtRow !== "function") {
             return null;
@@ -6514,6 +6567,8 @@
         editor = global.ace.edit("editor");
         // Before any other listener: the overlay replaces Ace's own touch listeners on the container.
         touchMagnifierEnabled = callBridgeBoolean("isTouchMagnifierEnabled", false);
+        // Hosts before 3-Probe Debugger P8.6 have no such answer: long presses on the gutter then stay unused.
+        gutterLongPressEnabled = callBridgeBoolean("isGutterLongPressEnabled", false);
         if (global.AutoJsAceMobile) {
             mobileOverlay = global.AutoJsAceMobile.install(editor, {
                 isMagnifierEnabled: function() {
@@ -6521,6 +6576,10 @@
                 },
                 onRecoverableError: notifyRecoverableError,
                 onGutterTap: handleGutterTap,
+                isGutterLongPressEnabled: function() {
+                    return gutterLongPressEnabled;
+                },
+                onGutterLongPress: handleGutterLongPress,
                 isScrollbarHidden: isScrollbarHidden,
                 onScrollbarDrag: setScrollbarDragActive,
                 onHandleDrag: setTouchHandleDragActive
@@ -6543,6 +6602,7 @@
         }
         installAceMobileTouchCancellation();
         installDiagnosticGutterTooltipSuppression();
+        installGutterContextMenu();
         installFoldPlaceholderClickCapture();
         installDynamicWrapGutterWidthPatch();
         applyDocumentAceMode();
@@ -6744,6 +6804,11 @@
         editor.on("guttermousedown", function(event) {
             var target = findGutterCell(event.domEvent.target);
             if (!target) {
+                return;
+            }
+            if (gutterLongPressEnabled && event.getButton() === 2) {
+                // The secondary button opens the host's breakpoint menu on contextmenu (P8.6) and toggles nothing.
+                event.stop();
                 return;
             }
             if (foldMarkersEnabled && isGutterFoldWidgetEvent(event.domEvent.target, event.domEvent, target)) {

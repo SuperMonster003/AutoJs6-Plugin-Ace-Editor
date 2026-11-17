@@ -112,6 +112,12 @@ class AceCodeEditor @JvmOverloads constructor(
         hostPreferences = hostPreferences,
     )
     private var requestedFontId = AceEditorFontPreferences.getId(hostPreferences)
+
+    /**
+     * Whether the host handles long presses on the gutter (3-Probe Debugger P8.6). Set by the session before the page
+     * starts, which reads it once; while false a long press on a line number does nothing, as before.
+     */
+    internal var gutterLongPressEnabled = false
     private var editorThemeIsDark = isSystemNightModeEnabled()
     private var editorTheme = if (editorThemeIsDark) DEFAULT_DARK_THEME else DEFAULT_LIGHT_THEME
     private var editorThemeBackgroundColor = defaultEditorBackgroundColor(editorThemeIsDark)
@@ -1711,6 +1717,22 @@ class AceCodeEditor @JvmOverloads constructor(
         }
     }
 
+    /**
+     * A long press on a line number of the gutter, or a secondary click there (3-Probe Debugger P8.6); [line] is 0-based.
+     * The page only reports it while [gutterLongPressEnabled] holds.
+     */
+    internal fun handleGutterLongPress(line: Int, stateJson: String?) {
+        postToMain {
+            if (destroyed) return@postToMain
+            recordBridgeEvent("notifyGutterLongPress")
+            healthMonitor.markStateEvent()
+            val state = updateState(stateJson)
+            if (!gutterLongPressEnabled) return@postToMain
+            eventHistory.record("gutter_long_press", "line=$line")
+            listener?.onGutterLongPress(line, state)
+        }
+    }
+
     internal fun handleError(message: String) {
         postToMain {
             if (destroyed) return@postToMain
@@ -2033,6 +2055,8 @@ class AceCodeEditor @JvmOverloads constructor(
     internal fun bridgeWhitespacesInSelectionEnabled(): Boolean {
         return AceEditorDisplayPreferences.isWhitespacesInSelectionEnabled(hostPreferences)
     }
+
+    internal fun bridgeGutterLongPressEnabled(): Boolean = gutterLongPressEnabled
 
     internal fun bridgeTouchMagnifierEnabled(): Boolean {
         return AceEditorDisplayPreferences.isTouchMagnifierEnabled(hostPreferences)
@@ -3773,6 +3797,7 @@ class AceCodeEditor @JvmOverloads constructor(
         fun onTextChanged(text: String, state: AceEditorState) = Unit
         fun onCursorChanged(lineText: String, line: Int, column: Int, state: AceEditorState) = Unit
         fun onBreakpointChanged(line: Int, enabled: Boolean, state: AceEditorState) = Unit
+        fun onGutterLongPress(line: Int, state: AceEditorState) = Unit
         fun onHistoryOperation(token: String, undo: Boolean) = Unit
         fun onSelectionAction(action: SelectionAction) = Unit
         fun onDefinitionNavigationRequested(target: AceTypeScriptDefinitionTarget) = Unit

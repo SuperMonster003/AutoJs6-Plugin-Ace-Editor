@@ -667,6 +667,119 @@ test("finger taps on the gutter toggle breakpoints without focusing the editor",
     }
 });
 
+// AutoJs6 3-Probe Debugger P8.6: hosts that handle gutter long presses (isGutterLongPressEnabled) get the row of a
+// finger resting on a line number for the long press time, or of a mouse's secondary click there, and open their
+// breakpoint menu; the touch toggles no breakpoint. Earlier hosts answer nothing and nothing changes for them.
+function gutterLongPressCalls(page) {
+    return page.calls.filter((call) => call.name === "notifyGutterLongPress").map((call) => call.args[0]);
+}
+
+function contextMenu(page, target, x, y, button = 2) {
+    const event = new page.window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button });
+    target.dispatchEvent(event);
+    return event;
+}
+
+function secondaryMouseDown(page, target, x, y) {
+    const event = new page.window.MouseEvent("mousedown", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 });
+    target.dispatchEvent(event);
+    return event;
+}
+
+test("a long press on a line number goes to hosts that handle it", async () => {
+    const page = await openEditor({ host: { isGutterLongPressEnabled: true } });
+    try {
+        const { editor } = page;
+        const session = editor.session;
+        page.api.setText(Array.from({ length: 12 }, (_, row) => `line${row} value`).join("\n"));
+        render(page);
+        await sleep(100);
+        editor.blur();
+        editor.moveCursorTo(9, 3);
+        page.clearCalls();
+        touchEvent(page, "touchstart", gutterCell(page, 4), 20, 4 * 20 + 5);
+        await sleep(650);
+        touchEvent(page, "touchend", gutterCell(page, 4), 20, 4 * 20 + 5);
+        assert.deepEqual(gutterLongPressCalls(page), [4], "the host gets the 0-based row");
+        assert.deepEqual(page.events("gutterLongPress"), [{ row: 4 }]);
+        const call = page.calls.find((entry) => entry.name === "notifyGutterLongPress");
+        assert.equal(typeof JSON.parse(call.args[1]), "object", "the state comes along");
+        assert.ok(!session.getBreakpoints()[4], "the long press toggles no breakpoint");
+        assert.deepEqual(page.events("gutterTapBreakpoint"), [], "and is no tap");
+        assert.equal(editor.isFocused(), false, "the editor stays unfocused");
+        assert.ok(!page.names().includes("showSoftInput"), "no soft keyboard");
+        assert.ok(!page.names().includes("performLongPressFeedback"), "the host gives the haptic feedback, not the page");
+        assert.deepEqual(plain(editor.getCursorPosition()), { row: 9, column: 3 }, "the cursor stays");
+
+        page.clearCalls();
+        touchEvent(page, "touchstart", gutterCell(page, 5), 20, 5 * 20 + 5);
+        touchEvent(page, "touchend", gutterCell(page, 5), 20, 5 * 20 + 5);
+        assert.equal(session.getBreakpoints()[5], "ace_breakpoint", "a quick tap still toggles the breakpoint");
+        await sleep(650);
+        assert.deepEqual(gutterLongPressCalls(page), [], "a quick tap is no long press");
+
+        // A mouse: the secondary button opens the menu on contextmenu and toggles nothing on mousedown.
+        page.clearCalls();
+        await sleep(1600);
+        const down = secondaryMouseDown(page, gutterCell(page, 6), 5, 6 * 20 + 5);
+        assert.ok(!session.getBreakpoints()[6], "a secondary mousedown toggles no breakpoint");
+        assert.equal(down.defaultPrevented, true, "the secondary mousedown is stopped");
+        const menu = contextMenu(page, gutterCell(page, 6), 5, 6 * 20 + 5);
+        assert.equal(menu.defaultPrevented, true, "the context menu is taken");
+        assert.deepEqual(gutterLongPressCalls(page), [6]);
+        mouseDown(page, gutterCell(page, 7), 5, 7 * 20 + 5);
+        assert.equal(session.getBreakpoints()[7], "ace_breakpoint", "the primary button still toggles");
+
+        // A context menu right after a finger touched the editor is not a mouse's.
+        page.clearCalls();
+        touchEvent(page, "touchstart", gutterCell(page, 8), 20, 8 * 20 + 5);
+        contextMenu(page, gutterCell(page, 8), 20, 8 * 20 + 5);
+        touchEvent(page, "touchend", gutterCell(page, 8), 20, 8 * 20 + 5);
+        assert.deepEqual(gutterLongPressCalls(page), [], "no menu from a touch's context menu");
+        await sleep(1600);
+        contextMenu(page, page.editor.renderer.content, 200, 8 * 20 + 5);
+        assert.deepEqual(gutterLongPressCalls(page), [], "no menu from a context menu off the gutter");
+
+        // While the host hides the breakpoint markers, long presses do nothing, as taps do.
+        page.api.setBreakpointMarkersEnabled(false);
+        page.clearCalls();
+        touchEvent(page, "touchstart", gutterCell(page, 3), 20, 3 * 20 + 5);
+        await sleep(650);
+        touchEvent(page, "touchend", gutterCell(page, 3), 20, 3 * 20 + 5);
+        assert.deepEqual(gutterLongPressCalls(page), [], "no long press while breakpoint markers are hidden");
+        // jsdom reports Ace's window.focus on mousedown as not implemented; the bridge itself reports nothing.
+        assert.deepEqual(page.errors.filter((error) => !error.includes("Not implemented: window.focus")), []);
+        assert.ok(!page.names().includes("notifyError"), "no bridge error");
+    } finally {
+        page.close();
+    }
+});
+
+test("hosts without gutter long presses keep the held touch and the secondary click", async () => {
+    const page = await openEditor();
+    try {
+        const { editor } = page;
+        const session = editor.session;
+        assert.ok(page.names().includes("isGutterLongPressEnabled"), "the page asks the host while it starts");
+        page.api.setText(Array.from({ length: 12 }, (_, row) => `line${row} value`).join("\n"));
+        render(page);
+        await sleep(100);
+        page.clearCalls();
+        touchEvent(page, "touchstart", gutterCell(page, 4), 20, 4 * 20 + 5);
+        await sleep(650);
+        touchEvent(page, "touchend", gutterCell(page, 4), 20, 4 * 20 + 5);
+        assert.deepEqual(gutterLongPressCalls(page), []);
+        assert.ok(!session.getBreakpoints()[4], "a held gutter touch toggles nothing, as before");
+        await sleep(1600);
+        secondaryMouseDown(page, gutterCell(page, 6), 5, 6 * 20 + 5);
+        assert.equal(session.getBreakpoints()[6], "ace_breakpoint", "the secondary button toggles the breakpoint, as before");
+        assert.equal(contextMenu(page, gutterCell(page, 6), 5, 6 * 20 + 5).defaultPrevented, false, "the context menu is left alone");
+        assert.deepEqual(gutterLongPressCalls(page), []);
+    } finally {
+        page.close();
+    }
+});
+
 // Roadmap-Ace-1.44.0.md A3-1, A3-5: a finger on a gutter fold widget toggles the fold, a tap on a fold placeholder
 // expands it. jsdom has no layout, so the widget gets a rectangle and the scroller sits at the origin.
 test("touches toggle gutter fold widgets and expand fold placeholders", async () => {
