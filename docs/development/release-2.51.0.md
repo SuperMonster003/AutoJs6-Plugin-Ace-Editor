@@ -40,9 +40,13 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   `NoSuchMethodError` or `NoClassDefFoundError` in the log. In that host's Ace editor, a 1.5 s touch on a line number
   opened nothing and toggled nothing, and a tap on the next line number toggled its breakpoint as before. In the release
   APK the only call of `EditorPluginCallback.onGutterLongPress` sits in one small method that catches `LinkageError`.
-- Not yet checked: the host side. The Ace engine of AutoJs6 lists the callback only after the 3-Probe Debugger editor
-  panel (P8) lands; the long press that opens the breakpoint menu, and that host with an earlier plugin, are checked on
-  two devices then.
+- Host side: AutoJs6 `d4e941ccf` lists the callback in the Ace engine and opens its breakpoint menu (with the 3-Probe
+  Debugger editor panel, host changelog v6.8.1); `bdf7c2cc6` keeps a finger resting at the left edge of the code from the
+  drawer of the editor, whose peek canceled long presses on line numbers (Q198). Redmi 22120RN86C, debug host 6642 with
+  the final arm64-v8a APK: `EditorGutterLongPressDeviceTest` 3 / 3 (the Ace long press on the left quarter of line 3
+  opened the menu of line 3 and toggled nothing, taps still toggled, "Edit breakpoint..." opened the menu of the cursor
+  line); the same host with Ace Editor 2.0.2 also 3 / 3, its long press doing nothing as before (AutoJs6
+  `docs/dev/evidence/probe-ace-gutter-20261117.md`). The second device (OnePlus OPD2413) is not checked yet.
 - Signed release build: `verifySignedReleaseArtifacts`, the 16 KB native page alignment gate (all variants and release)
   and `appendDigestToReleasedFiles` passed for all five APKs. Each APK reports versionCode 426 and is signed with the
   certificate `31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213`.
