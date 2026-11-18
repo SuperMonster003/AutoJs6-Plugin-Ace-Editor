@@ -66,5 +66,48 @@
   "text_link_autojs6": "AutoJs6 项目",
   "text_link_ace": "Ace 官方网站",
   "text_link_third_party_notices": "第三方组件声明",
-  "text_link_license": "项目许可证"
+  "text_link_license": "项目许可证",
+  "instruction_p_what": "Ace Editor 为 AutoJs6 提供基于 Ace 的代码编辑器, 带有补全, 诊断等语言服务与针对触屏的操作方式. 插件没有图标和独立界面, 启用后在 AutoJs6 中打开脚本即可使用.",
+  "instruction_h3_start": "开始使用",
+  "instruction_start_steps": [
+    "确认 AutoJs6 插件中心里本插件已启用.",
+    "完全退出并重新启动 AutoJs6; 安装, 更新或回滚插件后都需要这样做.",
+    "在 AutoJs6 中打开脚本, 编辑器即为 Ace. 曾选择过 JsDroidEditor 时, 在 \"代码编辑器设置\" 中把 \"编辑器引擎\" 改为 \"Ace\"."
+  ],
+  "instruction_h3_features": "主要功能",
+  "instruction_features": [
+    "**编辑**: 撤销与重做, 查找替换 (支持正则与整词), 行操作, 注释切换, 代码格式化与代码折叠.",
+    "**触屏操作**: 点按, 双击或长按选词, 拖动光标与选区手柄, 惯性滚动与双指缩放; 拖拽放大镜默认关闭, 可在设置中开启.",
+    "**智能提示**: 内置 JavaScript / TypeScript 语言服务与 AutoJs6 类型声明, 提供补全, 悬停说明, 诊断与签名帮助; JSON 文件提供语法诊断.",
+    "**其他语言**: Python 与 Lua 提供离线的补全, 诊断与定义跳转; Java 与 Kotlin 提供补全, Java 另有单文件诊断.",
+    "**断点**: 长按行号 (使用鼠标时右键点击行号) 打开 AutoJs6 的断点菜单, 需要 AutoJs6 6.8.1 或更高版本.",
+    "**外观与字体**: 主题, 字号与编辑器字体在 AutoJs6 的 \"代码编辑器设置\" 中调整, 字体可以下载与删除.",
+    "**大文件**: 大文本分块加载, 超长行使用轻量模式; Ace 无法运行时 AutoJs6 自动改用 JsDroidEditor 并提示."
+  ],
+  "instruction_h3_requirements": "运行要求",
+  "instruction_requirements": [
+    "Android 7.0 或更高版本, AutoJs6 6.8.0 或更高版本.",
+    "Python 语义分析需要较新的 WebView; Lua 语义分析支持 arm64-v8a, armeabi-v7a 与 x86_64 设备. 条件不满足时这两种语言只提供基础补全.",
+    "插件在 AutoJs6 进程内运行并继承其权限, 只安装来自插件中心等可信来源的插件."
+  ],
+  "instruction_h3_faq": "常见问题",
+  "instruction_faq": [
+    {
+      "q": "编辑器仍是 JsDroidEditor 的原因",
+      "a": "安装, 更新或启用插件后需要完全退出并重新启动 AutoJs6. 曾在 \"编辑器引擎\" 中选择 JsDroidEditor 时, AutoJs6 会保持该选择, 需要手动改为 \"Ace\"."
+    },
+    {
+      "q": "提示 Ace 编辑器失败并切换到 JsDroidEditor 的处理",
+      "a": "Ace 出错或插件不可用时, AutoJs6 会改用 JsDroidEditor, 以免影响编辑. 可在编辑器菜单的 \"更多\" 中选择 \"复制 Ace 诊断信息\", 附在问题反馈中."
+    },
+    {
+      "q": "Python 或 Lua 没有类型提示的原因",
+      "a": "WebView 版本较旧, 设备架构不受支持或语言服务运行失败时, 这两种语言只提供关键字, 代码片段与本地补全, 不会弹出错误. 也请在 \"代码编辑器设置\" 中确认对应语言的语言服务已开启."
+    },
+    {
+      "q": "桌面上没有插件图标的原因",
+      "a": "插件没有独立界面, 只在 AutoJs6 的编辑器中运行."
+    }
+  ],
+  "instruction_p_more": "其他信息见 [项目主页]({{ repo_url }})."
 }
