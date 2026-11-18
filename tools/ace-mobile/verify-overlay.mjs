@@ -389,6 +389,31 @@ function verifyImprovements() {
     }, longPressHost(true));
     check(!has(twoFingers, "host.onGutterLongPress"), "a second finger did not stop the gutter long press");
 
+    // Q199: ColorOS under gesture navigation holds a touch that starts near a side edge until it ends, then delivers its
+    // events together with their own times. A gutter touch held for the long press time that arrives that way is offered
+    // to the host once on the lift, with the same outcome as a long press on time; a late quick tap stays a tap.
+    const lateHeld = { steps: [{ wait: 600 }, { down: [10, 30], target: "gutterCell", lateBy: 600 }, { up: [10, 30], target: "gutterCell" }, { wait: 300 }] };
+    const lateHold = runOverlay(lateHeld, gutterHost);
+    check(!has(lateHold, "host.onGutterTap") && !has(lateHold, "selection.selectWord"), "a late held gutter touch acted as a tap without long press support");
+    const lateLongPressed = runOverlay(lateHeld, longPressHost(true));
+    check(JSON.stringify(entries(lateLongPressed, "host.onGutterLongPress")) === JSON.stringify([["host.onGutterLongPress", "gutter-cell", 10, 30]]), `late gutter long press reported ${JSON.stringify(entries(lateLongPressed, "host.onGutterLongPress"))}`);
+    check(!has(lateLongPressed, "host.onGutterTap") && !has(lateLongPressed, "selection.selectWord"), "a late gutter long press also tapped or selected a word");
+    for (const name of ["editor.focus", "autojs.showSoftInput", "autojs.performLongPressFeedback", "selection.moveToPosition", "editor.startActionMode", "editor.startActionModeIfSelectionInView"]) {
+        check(!has(afterLift(lateLongPressed), name), `the lift of a late gutter long press called ${name}`);
+    }
+    const lateDeclined = runOverlay(lateHeld, longPressHost(false));
+    check(entries(lateDeclined, "host.onGutterLongPress").length === 1, "a late gutter long press was not offered to the host");
+    check(JSON.stringify(withoutHost(lateDeclined)) === JSON.stringify(withoutHost(lateHold)), "a declined late gutter long press changed the held touch");
+    const lateDisabled = runOverlay(lateHeld, (env) => ({ ...longPressHost(true)(env), isGutterLongPressEnabled: () => false }));
+    check(!has(lateDisabled, "host.onGutterLongPress") && JSON.stringify(lateDisabled) === JSON.stringify(lateHold), "a late held gutter touch changed while the host does not handle long presses");
+    const lateTap = runOverlay({ steps: [{ wait: 40 }, { down: [10, 30], target: "gutterCell", lateBy: 40 }, { up: [10, 30], target: "gutterCell" }, { wait: 300 }] }, longPressHost(true));
+    check(entries(lateTap, "host.onGutterTap").length === 1 && !has(lateTap, "host.onGutterLongPress"), "a late quick gutter tap was not a tap");
+    check(entries(declined, "host.onGutterLongPress").length === 1 && entries(longPressed, "host.onGutterLongPress").length === 1, "a long press on time was offered again on the lift");
+    const canceledHold = runOverlay({
+        steps: [{ down: [10, 30], target: "gutterCell" }, { wait: 100 }, { run: (env) => env.overlayController.cancel("window_blur") }, { wait: 600 }, { up: [10, 30], target: "gutterCell" }, { wait: 300 }],
+    }, longPressHost(true));
+    check(!has(canceledHold, "host.onGutterLongPress") && !has(canceledHold, "host.onGutterTap"), "a canceled gutter touch was offered as a long press or a tap on the lift");
+
     // B18: a tap on Ace's overflow button toggles soft wrap like a mouse click and does not move the cursor.
     const overflow = runOverlay({
         steps: [{ down: at(3, 20), target: "overflowButton" }, { wait: 40 }, { up: at(3, 20), target: "overflowButton" }, { wait: 400 },

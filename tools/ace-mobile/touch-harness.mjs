@@ -600,14 +600,15 @@ function createAceRuntime(env) {
     };
 }
 
-// Dispatches a touch event to the container listeners (bubble order of registration).
-export function dispatchTouch(env, type, touches, changedTouches, target) {
+// Dispatches a touch event to the container listeners (bubble order of registration). lateBy (ms) dates the event that
+// much before the clock, as for a touch the system held back and delivers late with its own time.
+export function dispatchTouch(env, type, touches, changedTouches, target, lateBy = 0) {
     const event = {
         type,
         touches: touches.map(([clientX, clientY]) => ({ clientX, clientY })),
         changedTouches: changedTouches.map(([clientX, clientY]) => ({ clientX, clientY })),
         target: target || env.elements.textLayer,
-        timeStamp: env.clock.now,
+        timeStamp: env.clock.now - lateBy,
         defaultPrevented: false,
         preventDefault() {
             this.defaultPrevented = true;
@@ -764,7 +765,7 @@ export function runTouchScenario(env, scenario) {
             step.run(env);
         } else if (step.down) {
             fingers = [step.down];
-            dispatchTouch(env, "touchstart", fingers, [step.down], targetOf(step));
+            dispatchTouch(env, "touchstart", fingers, [step.down], targetOf(step), step.lateBy || 0);
         } else if (step.down2) {
             fingers = step.down2;
             dispatchTouch(env, "touchstart", fingers, [step.down2[1]], targetOf(step));

@@ -119,6 +119,9 @@ ace.define(
             this.gutterTouch = false;
             // The element a gutter touch started on, passed to the host with a long press.
             this.gutterTarget = null;
+            // Set once the long press of this touch is settled: offered to the host (on time or, for a touch delivered late,
+            // on the lift) or canceled.
+            this.gutterLongPressSettled = false;
             // Set when this touch showed the insertion toolbar; the touch then asks for no other toolbar.
             this.insertionRequested = false;
         }
@@ -165,6 +168,7 @@ ace.define(
             if (!this.gutterTouch || !this.tapPossible || this.scrolled) {
                 return;
             }
+            this.gutterLongPressSettled = true;
             if (this.options.onGutterLongPress(this.gutterTarget, this.origin.x, this.origin.y)) {
                 this.tapPossible = false;
                 this.lastTap = { time: 0, x: 0, y: 0 };
@@ -490,6 +494,7 @@ ace.define(
             // on which Ace focuses the editor.
             this.gutterTouch = this.isInGutter(e.target);
             this.gutterTarget = this.gutterTouch ? e.target : null;
+            this.gutterLongPressSettled = false;
 
             var bar = touches.length === 1 && !this.gutterTouch ? this.scrollbarUnder(e.target) : null;
             if (bar) {
@@ -662,8 +667,18 @@ ace.define(
             if (this.gutterTouch) {
                 this.lastTap = { time: 0, x: 0, y: 0 };
                 // As in the text, a touch held for the long press time is no tap.
-                if (e.timeStamp - this.origin.time < LONG_PRESS_MS && typeof this.options.onGutterTap === "function") {
-                    this.options.onGutterTap(e.target, this.origin.x, this.origin.y);
+                if (e.timeStamp - this.origin.time < LONG_PRESS_MS) {
+                    if (typeof this.options.onGutterTap === "function") {
+                        this.options.onGutterTap(e.target, this.origin.x, this.origin.y);
+                    }
+                } else if (!this.gutterLongPressSettled && this.gutterLongPressEnabled()) {
+                    // Held for the long press time, yet the timer never ran: the touch reached the page only with its
+                    // lift, its events keeping their times (ColorOS under gesture navigation holds touches that start
+                    // near a side edge until they end; Q199). It is a long press as well, offered on the lift.
+                    this.gutterLongPressSettled = true;
+                    if (this.options.onGutterLongPress(this.gutterTarget, this.origin.x, this.origin.y)) {
+                        return true;
+                    }
                 }
                 this.editor.startActionModeIfSelectionInView(false);
                 return true;
@@ -713,6 +728,8 @@ ace.define(
                 clearTimeout(this.longPressTimer);
                 this.longPressTimer = null;
             }
+            // Nor is the long press offered on the lift then.
+            this.gutterLongPressSettled = true;
             this.stopFlingTimer();
             this.scroller.abortAnimation();
             this.hideMagnifier();
