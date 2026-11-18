@@ -5,6 +5,7 @@
 # .python/tests/test_packaged_asset_line_endings.py and verifyAutoJs6TextAssetLineEndings check the result.
 app/src/main/assets/** text=auto eol=lf
 app/src/main/res/raw/** text=auto eol=lf
+app/src/main/res/raw-*/** text=auto eol=lf
 
 # Icon Studio reproducible assets
 .icons/assets/** binary

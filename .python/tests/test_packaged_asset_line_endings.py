@@ -10,7 +10,9 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGED = ('app/src/main/assets', 'app/src/main/res/raw')
+# The raw-<locale> directories hold the generated plugin-center instructions.
+PACKAGED = ('app/src/main/assets', 'app/src/main/res/raw',
+            *sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / 'app/src/main/res').glob('raw-*') if path.is_dir()))
 # LuaLS keeps its exact upstream bytes, including one CRLF script; luals/manifest.json pins every file.
 PINNED_BYTES = 'app/src/main/assets/luals/'
 # Control bytes that Git's text detection counts as non-printable (BS, HT, ESC and FF count as printable; CR and LF

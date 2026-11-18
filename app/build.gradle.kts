@@ -452,7 +452,10 @@ val verifyAutoJs6TextAssetLineEndings = tasks.register("verifyAutoJs6TextAssetLi
     description = "Checks that packaged text assets and raw resources use LF line endings."
     dependsOn(generateAutoJs6LspDeclarations)
     val sourceAssets = layout.projectDirectory.dir("src/main/assets").asFile
-    val rawResources = layout.projectDirectory.dir("src/main/res/raw").asFile
+    // raw-<locale> holds the generated plugin-center instructions (.python/generate_markdown.py).
+    val rawResources = layout.projectDirectory.dir("src/main/res").asFile
+        .listFiles { file -> file.isDirectory && (file.name == "raw" || file.name.startsWith("raw-")) }
+        .orEmpty().sortedBy(File::getName)
     val generatedAssets = generateAutoJs6LspDeclarations.flatMap { task -> task.outputDirectory }
     inputs.files(sourceAssets, rawResources, generatedAssets)
         .withPropertyName("packagedFiles")
@@ -492,7 +495,7 @@ val verifyAutoJs6TextAssetLineEndings = tasks.register("verifyAutoJs6TextAssetLi
         // LuaLS keeps its exact upstream bytes, including one CRLF script; luals/manifest.json pins every file.
         val pinnedBytes = sourceAssets.resolve("luals")
         var textFileCount = 0
-        val crlfFiles = listOf(sourceAssets, rawResources, generatedAssets.get().asFile)
+        val crlfFiles = (listOf(sourceAssets) + rawResources + generatedAssets.get().asFile)
             .filter(File::isDirectory)
             .flatMap { root -> root.walkTopDown().onEnter { it != pinnedBytes }.filter(File::isFile).toList() }
             .filter { file ->
