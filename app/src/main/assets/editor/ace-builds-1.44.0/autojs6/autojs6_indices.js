@@ -37780,14 +37780,14 @@
                 {
                     "name": "outline",
                     "type": "function",
-                    "doc": "outline(path: string, options?: Pdf.PasswordOptions | null): Pdf.OutlineItem[];",
-                    "signature": "outline(path: string, options?: Pdf.PasswordOptions | null): Pdf.OutlineItem[];"
+                    "doc": "outline(path: string, options?: Pdf.PasswordOptions | null): Pdf.Outline;",
+                    "signature": "outline(path: string, options?: Pdf.PasswordOptions | null): Pdf.Outline;"
                 },
                 {
                     "name": "outlineAsync",
                     "type": "function",
-                    "doc": "outlineAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.OutlineItem[]>;",
-                    "signature": "outlineAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.OutlineItem[]>;"
+                    "doc": "outlineAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.Outline>;",
+                    "signature": "outlineAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.Outline>;"
                 },
                 {
                     "name": "search",

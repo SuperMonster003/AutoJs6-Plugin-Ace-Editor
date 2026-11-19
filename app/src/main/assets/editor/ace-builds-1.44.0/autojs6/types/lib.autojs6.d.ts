@@ -6165,8 +6165,8 @@ declare namespace AutoJs6 {
         infoAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfInfo>;
         text(path: string, options?: Pdf.TextOptions | null): Pdf.Texts;
         textAsync(path: string, options?: Pdf.TextOptions | null): Pdf.PdfPromise<Pdf.Texts>;
-        outline(path: string, options?: Pdf.PasswordOptions | null): Pdf.OutlineItem[];
-        outlineAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.OutlineItem[]>;
+        outline(path: string, options?: Pdf.PasswordOptions | null): Pdf.Outline;
+        outlineAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.Outline>;
         search(path: string, keyword: string, options?: Pdf.SearchOptions | null): Pdf.SearchHit[];
         searchAsync(path: string, keyword: string, options?: Pdf.SearchOptions | null): Pdf.PdfPromise<Pdf.SearchHit[]>;
         render(path: string, page: number, options?: Pdf.RenderOptions | null): ImageWrapper;
