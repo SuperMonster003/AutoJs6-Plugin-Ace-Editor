@@ -8,7 +8,8 @@
     "v2.51.0": {
       "released_date": "2026/11/17",
       "feature": [
-        "Un appui long sur un numéro de ligne de la gouttière ouvre le menu des points d'arrêt d'AutoJs6, pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; avec une souris, clic droit sur le numéro de ligne (nécessite AutoJs6 6.8.1; dans les versions antérieures, un appui long sur un numéro de ligne ne fait rien)"
+        "Un appui long sur un numéro de ligne de la gouttière ouvre le menu des points d'arrêt d'AutoJs6, pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; avec une souris, clic droit sur le numéro de ligne (nécessite AutoJs6 6.8.1; dans les versions antérieures, un appui long sur un numéro de ligne ne fait rien)",
+        "Déclarations et complétion des méthodes de 3-Paper PDF 1.1.0 de pdf (AutoJs6 6.8.1): saisir pdf. propose les méthodes de lecture et de remplissage des formulaires, de filigranes, de numéros de page, d'en-têtes, de pieds de page et de tampons, de couches de texte, de compression, d'informations du document et de signets, et de PDF consultables (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) avec leurs formes Async, ainsi que les champs d'options et les types de résultats tels que PdfFormField; PdfDocument a aussi ces méthodes; avec le plugin 1.0.x, ces méthodes échouent avec UNSUPPORTED; les déclarations pdf de Node.js / Bun sont synchronisées"
       ],
       "fix": [
         "Dans les thèmes sombres, le fond de la ligne où le débogueur s'est arrêté était trop clair, ce qui rendait le texte difficile à lire",

@@ -8,7 +8,8 @@
     "v2.51.0": {
       "released_date": "2026/11/17",
       "feature": [
-        "Una pulsación larga sobre un número de línea del margen de números de línea abre el menú de puntos de interrupción de AutoJs6, para añadir un punto de interrupción, un punto de interrupción condicional o un punto de registro, o para editar, activar/desactivar o eliminar uno existente; con un ratón, clic derecho sobre el número de línea (requiere AutoJs6 6.8.1; en versiones anteriores una pulsación larga sobre un número de línea no hace nada)"
+        "Una pulsación larga sobre un número de línea del margen de números de línea abre el menú de puntos de interrupción de AutoJs6, para añadir un punto de interrupción, un punto de interrupción condicional o un punto de registro, o para editar, activar/desactivar o eliminar uno existente; con un ratón, clic derecho sobre el número de línea (requiere AutoJs6 6.8.1; en versiones anteriores una pulsación larga sobre un número de línea no hace nada)",
+        "Declaraciones y autocompletado de los métodos de 3-Paper PDF 1.1.0 de pdf (AutoJs6 6.8.1): al escribir pdf. se sugieren los métodos de lectura y relleno de formularios, marcas de agua, números de página, encabezados, pies de página y sellos, capas de texto, compresión, información del documento y esquema, y PDF con búsqueda (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) con sus formas Async, y los campos de opciones y los tipos de resultado como PdfFormField; PdfDocument también tiene estos métodos; con el plugin 1.0.x estos métodos fallan con UNSUPPORTED; se sincronizan las declaraciones pdf de Node.js / Bun"
       ],
       "fix": [
         "Problema por el que el fondo de la línea en la que se detuvo el depurador era demasiado claro en los temas oscuros y dificultaba la lectura del texto",

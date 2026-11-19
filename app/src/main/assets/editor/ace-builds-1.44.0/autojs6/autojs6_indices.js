@@ -38086,6 +38086,178 @@
                     ]
                 },
                 {
+                    "name": "forms",
+                    "type": "function",
+                    "doc": "forms(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfFormField[];",
+                    "signature": "forms(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfFormField[];"
+                },
+                {
+                    "name": "formsAsync",
+                    "type": "function",
+                    "doc": "formsAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfFormField[]>;",
+                    "signature": "formsAsync(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfFormField[]>;"
+                },
+                {
+                    "name": "fillForm",
+                    "type": "function",
+                    "doc": "fillForm(path: string, output: Pdf.Output, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.FillFormResult;",
+                    "signature": "fillForm(path: string, output: Pdf.Output, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.FillFormResult;",
+                    "signatures": [
+                        "fillForm(path: string, output: Pdf.Output, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.FillFormResult;",
+                        "fillForm(path: string, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.FillFormResult;"
+                    ]
+                },
+                {
+                    "name": "fillFormAsync",
+                    "type": "function",
+                    "doc": "fillFormAsync(path: string, output: Pdf.Output, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.PdfPromise<Pdf.FillFormResult>;",
+                    "signature": "fillFormAsync(path: string, output: Pdf.Output, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.PdfPromise<Pdf.FillFormResult>;",
+                    "signatures": [
+                        "fillFormAsync(path: string, output: Pdf.Output, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.PdfPromise<Pdf.FillFormResult>;",
+                        "fillFormAsync(path: string, values: Pdf.FormValues, options?: Pdf.FillFormOptions | null): Pdf.PdfPromise<Pdf.FillFormResult>;"
+                    ]
+                },
+                {
+                    "name": "watermark",
+                    "type": "function",
+                    "doc": "watermark(path: string, output: Pdf.Output, options: Pdf.WatermarkOptions): Pdf.PdfResult;",
+                    "signature": "watermark(path: string, output: Pdf.Output, options: Pdf.WatermarkOptions): Pdf.PdfResult;",
+                    "signatures": [
+                        "watermark(path: string, output: Pdf.Output, options: Pdf.WatermarkOptions): Pdf.PdfResult;",
+                        "watermark(path: string, options: Pdf.WatermarkOptions): Pdf.PdfResult;"
+                    ]
+                },
+                {
+                    "name": "watermarkAsync",
+                    "type": "function",
+                    "doc": "watermarkAsync(path: string, output: Pdf.Output, options: Pdf.WatermarkOptions): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signature": "watermarkAsync(path: string, output: Pdf.Output, options: Pdf.WatermarkOptions): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signatures": [
+                        "watermarkAsync(path: string, output: Pdf.Output, options: Pdf.WatermarkOptions): Pdf.PdfPromise<Pdf.PdfResult>;",
+                        "watermarkAsync(path: string, options: Pdf.WatermarkOptions): Pdf.PdfPromise<Pdf.PdfResult>;"
+                    ]
+                },
+                {
+                    "name": "stamp",
+                    "type": "function",
+                    "doc": "stamp(path: string, output: Pdf.Output, options: Pdf.StampOptions): Pdf.PdfResult;",
+                    "signature": "stamp(path: string, output: Pdf.Output, options: Pdf.StampOptions): Pdf.PdfResult;",
+                    "signatures": [
+                        "stamp(path: string, output: Pdf.Output, options: Pdf.StampOptions): Pdf.PdfResult;",
+                        "stamp(path: string, options: Pdf.StampOptions): Pdf.PdfResult;"
+                    ]
+                },
+                {
+                    "name": "stampAsync",
+                    "type": "function",
+                    "doc": "stampAsync(path: string, output: Pdf.Output, options: Pdf.StampOptions): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signature": "stampAsync(path: string, output: Pdf.Output, options: Pdf.StampOptions): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signatures": [
+                        "stampAsync(path: string, output: Pdf.Output, options: Pdf.StampOptions): Pdf.PdfPromise<Pdf.PdfResult>;",
+                        "stampAsync(path: string, options: Pdf.StampOptions): Pdf.PdfPromise<Pdf.PdfResult>;"
+                    ]
+                },
+                {
+                    "name": "addTextLayer",
+                    "type": "function",
+                    "doc": "addTextLayer(path: string, output: Pdf.Output, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.TextLayerResult;",
+                    "signature": "addTextLayer(path: string, output: Pdf.Output, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.TextLayerResult;",
+                    "signatures": [
+                        "addTextLayer(path: string, output: Pdf.Output, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.TextLayerResult;",
+                        "addTextLayer(path: string, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.TextLayerResult;"
+                    ]
+                },
+                {
+                    "name": "addTextLayerAsync",
+                    "type": "function",
+                    "doc": "addTextLayerAsync(path: string, output: Pdf.Output, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.PdfPromise<Pdf.TextLayerResult>;",
+                    "signature": "addTextLayerAsync(path: string, output: Pdf.Output, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.PdfPromise<Pdf.TextLayerResult>;",
+                    "signatures": [
+                        "addTextLayerAsync(path: string, output: Pdf.Output, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.PdfPromise<Pdf.TextLayerResult>;",
+                        "addTextLayerAsync(path: string, layers: Pdf.TextLayerPage[], options?: Pdf.AddTextLayerOptions | null): Pdf.PdfPromise<Pdf.TextLayerResult>;"
+                    ]
+                },
+                {
+                    "name": "compress",
+                    "type": "function",
+                    "doc": "compress(path: string, output?: Pdf.Output, options?: Pdf.CompressOptions | null): Pdf.CompressResult;",
+                    "signature": "compress(path: string, output?: Pdf.Output, options?: Pdf.CompressOptions | null): Pdf.CompressResult;",
+                    "signatures": [
+                        "compress(path: string, output?: Pdf.Output, options?: Pdf.CompressOptions | null): Pdf.CompressResult;",
+                        "compress(path: string, options: Pdf.CompressOptions): Pdf.CompressResult;"
+                    ]
+                },
+                {
+                    "name": "compressAsync",
+                    "type": "function",
+                    "doc": "compressAsync(path: string, output?: Pdf.Output, options?: Pdf.CompressOptions | null): Pdf.PdfPromise<Pdf.CompressResult>;",
+                    "signature": "compressAsync(path: string, output?: Pdf.Output, options?: Pdf.CompressOptions | null): Pdf.PdfPromise<Pdf.CompressResult>;",
+                    "signatures": [
+                        "compressAsync(path: string, output?: Pdf.Output, options?: Pdf.CompressOptions | null): Pdf.PdfPromise<Pdf.CompressResult>;",
+                        "compressAsync(path: string, options: Pdf.CompressOptions): Pdf.PdfPromise<Pdf.CompressResult>;"
+                    ]
+                },
+                {
+                    "name": "setInfo",
+                    "type": "function",
+                    "doc": "setInfo(path: string, output: Pdf.Output, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;",
+                    "signature": "setInfo(path: string, output: Pdf.Output, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;",
+                    "signatures": [
+                        "setInfo(path: string, output: Pdf.Output, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;",
+                        "setInfo(path: string, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;"
+                    ]
+                },
+                {
+                    "name": "setInfoAsync",
+                    "type": "function",
+                    "doc": "setInfoAsync(path: string, output: Pdf.Output, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signature": "setInfoAsync(path: string, output: Pdf.Output, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signatures": [
+                        "setInfoAsync(path: string, output: Pdf.Output, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;",
+                        "setInfoAsync(path: string, info: Pdf.InfoFields, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;"
+                    ]
+                },
+                {
+                    "name": "setOutline",
+                    "type": "function",
+                    "doc": "setOutline(path: string, output: Pdf.Output, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;",
+                    "signature": "setOutline(path: string, output: Pdf.Output, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;",
+                    "signatures": [
+                        "setOutline(path: string, output: Pdf.Output, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;",
+                        "setOutline(path: string, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfResult;"
+                    ]
+                },
+                {
+                    "name": "setOutlineAsync",
+                    "type": "function",
+                    "doc": "setOutlineAsync(path: string, output: Pdf.Output, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signature": "setOutlineAsync(path: string, output: Pdf.Output, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;",
+                    "signatures": [
+                        "setOutlineAsync(path: string, output: Pdf.Output, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;",
+                        "setOutlineAsync(path: string, items: Pdf.OutlineEntry[] | null, options?: Pdf.PasswordOptions | null): Pdf.PdfPromise<Pdf.PdfResult>;"
+                    ]
+                },
+                {
+                    "name": "makeSearchable",
+                    "type": "function",
+                    "doc": "makeSearchable(path: string, output?: Pdf.Output, options?: Pdf.MakeSearchableOptions | null): Pdf.SearchableResult;",
+                    "signature": "makeSearchable(path: string, output?: Pdf.Output, options?: Pdf.MakeSearchableOptions | null): Pdf.SearchableResult;",
+                    "signatures": [
+                        "makeSearchable(path: string, output?: Pdf.Output, options?: Pdf.MakeSearchableOptions | null): Pdf.SearchableResult;",
+                        "makeSearchable(path: string, options: Pdf.MakeSearchableOptions): Pdf.SearchableResult;"
+                    ]
+                },
+                {
+                    "name": "makeSearchableAsync",
+                    "type": "function",
+                    "doc": "makeSearchableAsync(path: string, output?: Pdf.Output, options?: Pdf.MakeSearchableOptions | null): Pdf.PdfPromise<Pdf.SearchableResult>;",
+                    "signature": "makeSearchableAsync(path: string, output?: Pdf.Output, options?: Pdf.MakeSearchableOptions | null): Pdf.PdfPromise<Pdf.SearchableResult>;",
+                    "signatures": [
+                        "makeSearchableAsync(path: string, output?: Pdf.Output, options?: Pdf.MakeSearchableOptions | null): Pdf.PdfPromise<Pdf.SearchableResult>;",
+                        "makeSearchableAsync(path: string, options: Pdf.MakeSearchableOptions): Pdf.PdfPromise<Pdf.SearchableResult>;"
+                    ]
+                },
+                {
                     "name": "open",
                     "type": "function",
                     "doc": "open(path: string, options?: Pdf.PasswordOptions | null): Pdf.PdfDocument;",
