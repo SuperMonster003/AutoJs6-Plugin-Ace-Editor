@@ -3908,10 +3908,28 @@
         });
     }
 
+    // The 0-based row a breakpoint request names, or -1 when it names none (not a number, negative).
+    function breakpointRow(row) {
+        var value = Number(row);
+        return isFinite(value) && value >= 0 ? Math.floor(value) : -1;
+    }
+
+    // Puts or takes away the mark of exactly the row asked for (AutoJs6 3-Probe Debugger Q227 A). A row past the end of
+    // the document gets no mark; it used to land on the last row, and when the host asked to take away a mark past the
+    // end the mark of the last row went: against the gutter of AutoJs6 that keeps its breakpoints in a store, the echo
+    // of the last row was not what the host had asked for, so it took the breakpoint of the last row away and put it back
+    // without end (fixed in the host as well, T295 / T297). Marks do not move with their rows, so a mark can stay past
+    // the end after the text got shorter; asked to, it is taken away like any other. Within the document nothing changed.
     function setBreakpoint(row, enabled, notify) {
-        row = clampRow(row);
+        row = breakpointRow(row);
+        if (row < 0 || !session) {
+            return false;
+        }
         var index = breakpoints.indexOf(row);
         if (enabled && index < 0) {
+            if (row >= session.getLength()) {
+                return false;
+            }
             breakpoints.push(row);
             session.setBreakpoint(row, "ace_breakpoint");
             if (notify !== false) {
@@ -3978,7 +3996,7 @@
     }
 
     function toggleBreakpoint(row) {
-        row = clampRow(row);
+        row = breakpointRow(row);
         return setBreakpoint(row, breakpoints.indexOf(row) < 0, true);
     }
 

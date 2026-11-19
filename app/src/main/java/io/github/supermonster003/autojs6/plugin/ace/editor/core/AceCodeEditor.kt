@@ -1185,12 +1185,23 @@ class AceCodeEditor @JvmOverloads constructor(
         invokeAce("setFontSizeSpKeepingFocus", "$safeSize, $focusCssX, $focusCssY")
     }
 
+    /**
+     * Toggles the breakpoint mark of the 0-based [line]. Like [setBreakpoint], a line outside the document changes nothing
+     * (3-Probe Debugger Q227 A); a negative one used to toggle the first line.
+     */
     fun toggleBreakpoint(line: Int) {
-        invokeAce("toggleBreakpoint", line.coerceAtLeast(0).toString())
+        if (line < 0) return
+        invokeAce("toggleBreakpoint", line.toString())
     }
 
+    /**
+     * Puts or takes away the breakpoint mark of exactly the 0-based [line] (3-Probe Debugger Q227 A): the page puts no mark
+     * past the end of the document (it used to put it on the last line) and takes away only the mark of [line], also one
+     * left past the end after the text got shorter; a negative line changes nothing (it used to be the first line).
+     */
     fun setBreakpoint(line: Int, enabled: Boolean) {
-        invokeAce("setBreakpoint", "${line.coerceAtLeast(0)}, $enabled")
+        if (line < 0) return
+        invokeAce("setBreakpoint", "$line, $enabled")
     }
 
     fun addOrRemoveBreakpointAtCurrentLine() {

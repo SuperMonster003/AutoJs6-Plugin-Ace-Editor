@@ -667,6 +667,187 @@ test("finger taps on the gutter toggle breakpoints without focusing the editor",
     }
 });
 
+// AutoJs6 3-Probe Debugger Q227 A: a breakpoint request of the host names exactly its row. A row past the end of the
+// document gets no mark (it used to land on the last row), and taking away a mark past the end leaves the last row
+// alone; marks stay where they are when the text gets shorter and can then be taken away. Within the document nothing
+// changed. What the page tells the host (the echo and the breakpoints of its state) is what Ace shows.
+
+// The rows Ace holds a breakpoint mark for.
+function aceBreakpointRows(page) {
+    const rows = [];
+    page.editor.session.getBreakpoints().forEach((value, row) => {
+        if (value) rows.push(row);
+    });
+    return rows;
+}
+
+// The notifyBreakpointChanged calls since `from`, as [row, enabled, breakpoints of the state told with it].
+function breakpointEchoes(page, from = 0) {
+    return page.calls.slice(from)
+        .filter((call) => call.name === "notifyBreakpointChanged")
+        .map((call) => [call.args[0], call.args[1], JSON.parse(call.args[2]).breakpoints]);
+}
+
+function assertToldAsShown(page, message) {
+    assert.deepEqual(plain(page.api.getState().breakpoints), aceBreakpointRows(page), `${message}: the state tells what Ace shows`);
+}
+
+test("breakpoint requests past the end of the document change no other row (3-Probe Debugger Q227 A)", async () => {
+    const page = await openEditor();
+    try {
+        const { session } = page.editor;
+        page.api.setText(Array.from({ length: 6 }, (_, row) => `line${row}`).join("\n"));
+        assert.equal(session.getLength(), 6);
+        page.clearCalls();
+
+        // Within the document: as before.
+        assert.equal(page.api.setBreakpoint(5, true), true, "the last row takes a mark");
+        assert.equal(page.api.setBreakpoint(2, true), true);
+        assert.equal(page.api.setBreakpoint(2, true), false, "a mark already there is no change");
+        assert.equal(page.api.toggleBreakpoint(3), true);
+        assert.equal(page.api.toggleBreakpoint(3), true);
+        assert.equal(page.api.setBreakpoint(2, false), true);
+        assert.equal(page.api.setBreakpoint(2, false), false, "no mark to take away is no change");
+        assert.deepEqual(breakpointEchoes(page), [[5, true, [5]], [2, true, [2, 5]], [3, true, [2, 3, 5]], [3, false, [2, 5]], [2, false, [5]]]);
+        assert.deepEqual(aceBreakpointRows(page), [5]);
+        assertToldAsShown(page, "within the document");
+
+        // Past the end: nothing, and the last row keeps its mark.
+        let from = page.calls.length;
+        assert.equal(page.api.setBreakpoint(8, true), false, "a row past the end takes no mark");
+        assert.equal(page.api.setBreakpoint(6, true), false, "the row right after the last one neither");
+        assert.equal(page.api.setBreakpoint(8, false), false, "taking away a mark past the end takes none");
+        assert.equal(page.api.toggleBreakpoint(7), false, "a toggle past the end does nothing");
+        assert.deepEqual(aceBreakpointRows(page), [5], "the last row keeps its mark");
+        assert.deepEqual(breakpointEchoes(page, from), [], "nothing told");
+        page.api.setBreakpoint(5, false);
+        from = page.calls.length;
+        assert.equal(page.api.setBreakpoint(9, true), false);
+        assert.deepEqual(aceBreakpointRows(page), [], "the last row gets no mark either");
+        assert.deepEqual(breakpointEchoes(page, from), []);
+
+        // Rows that are no rows.
+        assert.equal(page.api.setBreakpoint(-1, true), false, "a negative row takes no mark");
+        assert.equal(page.api.toggleBreakpoint(-1), false);
+        assert.equal(page.api.setBreakpoint("x", true), false, "neither does a row that is no number");
+        assert.deepEqual(aceBreakpointRows(page), [], "the first row gets no mark");
+        assert.deepEqual(breakpointEchoes(page, from), []);
+
+        // A mark left past the end after the text got shorter: taken away when asked for, the last row untouched.
+        page.api.setText(Array.from({ length: 10 }, (_, row) => `line${row}`).join("\n"));
+        page.api.setBreakpoint(5, true);
+        page.api.setBreakpoint(9, true);
+        session.getDocument().removeFullLines(6, 9);
+        assert.equal(session.getLength(), 6);
+        assert.deepEqual(aceBreakpointRows(page), [5, 9], "marks do not move with their rows");
+        assertToldAsShown(page, "a mark past the end");
+        from = page.calls.length;
+        assert.equal(page.api.setBreakpoint(8, false), false, "no mark on that row, nothing taken away");
+        assert.equal(page.api.setBreakpoint(9, false), true, "the mark past the end is taken away");
+        assert.deepEqual(breakpointEchoes(page, from), [[9, false, [5]]], "and told as that row");
+        assert.deepEqual(aceBreakpointRows(page), [5], "the last row keeps its mark");
+        assert.equal(page.api.setBreakpoint(9, true), false, "and does not come back past the end");
+        assertToldAsShown(page, "after taking it away");
+        assert.deepEqual(page.errors, []);
+    } finally {
+        page.close();
+    }
+});
+
+// The gutter of AutoJs6 before T295 / T297 (3-Probe Debugger P8.4), the one that went round without end on the Xiaomi
+// Pad: it asks for the marks of its breakpoint store whatever the number of lines, sees the marks of the state told
+// last, and takes an echo it did not ask for as a tap that changes the store. Requests and echoes pass through queues
+// as they do between the host and the page (`hostFirst` takes the echoes first). Returns the store changes it made.
+function runEarlierHostGutter(page, storeLines, { setBreakpoint, hostFirst, limit = 2000 }) {
+    const store = new Set(storeLines);
+    let marks = new Set(page.api.getState().breakpoints);
+    const expected = [];
+    const toPage = [];
+    const toHost = [];
+    let storeChanges = 0;
+    let steps = 0;
+    const apply = () => {
+        const wanted = new Set([...store].map((line) => line - 1));
+        [...marks].filter((row) => !wanted.has(row)).sort((a, b) => a - b).forEach((row) => toPage.push([row, false]));
+        [...wanted].filter((row) => !marks.has(row)).sort((a, b) => a - b).forEach((row) => toPage.push([row, true]));
+    };
+    const ask = ([row, enabled]) => {
+        expected.push([row, enabled]);
+        const from = page.calls.length;
+        setBreakpoint(row, enabled);
+        toHost.push(...breakpointEchoes(page, from));
+    };
+    const told = ([row, enabled, breakpoints]) => {
+        marks = new Set(breakpoints);
+        const at = expected.findIndex(([r, e]) => r === row && e === enabled);
+        if (at >= 0) {
+            expected.splice(at, 1);
+            return;
+        }
+        const line = row + 1;
+        if (enabled ? store.has(line) : !store.has(line)) return;
+        if (enabled) store.add(line); else store.delete(line);
+        storeChanges++;
+        apply();
+    };
+    apply();
+    while (steps < limit && (toPage.length || toHost.length)) {
+        steps++;
+        if (toHost.length && (hostFirst || !toPage.length)) told(toHost.shift());
+        else ask(toPage.shift());
+    }
+    return { storeChanges, settled: !toPage.length && !toHost.length, store: [...store].sort((a, b) => a - b) };
+}
+
+test("an earlier AutoJs6 gutter and a mark past the end settle (3-Probe Debugger Q227 A, without the host's T295)", async () => {
+    // The store of the Xiaomi Pad: lines 6 and 9 of a 6-line file; the page kept a mark past the end (row 9).
+    const prepare = (page) => {
+        const { session } = page.editor;
+        page.api.setText(Array.from({ length: 10 }, (_, row) => `line${row}`).join("\n"));
+        page.api.clearBreakpoints();
+        page.api.setBreakpoint(5, true);
+        page.api.setBreakpoint(9, true);
+        session.getDocument().removeFullLines(6, 9);
+        page.clearCalls();
+    };
+    const page = await openEditor();
+    try {
+        const { session } = page.editor;
+        for (const hostFirst of [false, true]) {
+            // Control: a page that puts a row past the end on the last row, as before, goes round without end.
+            prepare(page);
+            const clamping = (row, enabled) => page.api.setBreakpoint(Math.min(row, session.getLength() - 1), enabled);
+            const before = runEarlierHostGutter(page, [6, 9], { setBreakpoint: clamping, hostFirst });
+            assert.equal(before.settled, false, `the control goes round (hostFirst ${hostFirst})`);
+            assert.ok(before.storeChanges > 100, `the control changes the store again and again: ${before.storeChanges}`);
+
+            prepare(page);
+            const after = runEarlierHostGutter(page, [6, 9], { setBreakpoint: page.api.setBreakpoint, hostFirst });
+            assert.equal(after.settled, true, `the page now settles (hostFirst ${hostFirst})`);
+            assert.equal(after.storeChanges, 0, "and the store keeps its breakpoints");
+            assert.deepEqual(after.store, [6, 9]);
+            assert.deepEqual(aceBreakpointRows(page), [5], "the last row keeps its mark, the one past the end went");
+            assertToldAsShown(page, `earlier gutter (hostFirst ${hostFirst})`);
+        }
+
+        // The other stores of e4-gutter-loop-sim.py: none changes.
+        for (const [lines, storeLines, marks] of [[6, [9], [5]], [6, [9], []], [6, [2, 9], [1, 5]], [7, [6, 9], [5]], [6, [6, 9], []]]) {
+            page.api.setText(Array.from({ length: lines }, (_, row) => `line${row}`).join("\n"));
+            page.api.clearBreakpoints();
+            marks.forEach((row) => page.api.setBreakpoint(row, true));
+            page.clearCalls();
+            const result = runEarlierHostGutter(page, storeLines, { setBreakpoint: page.api.setBreakpoint, hostFirst: false });
+            assert.equal(result.settled, true, `settles: ${lines} lines, store ${storeLines}, marks ${marks}`);
+            assert.equal(result.storeChanges, 0, `no store change: ${lines} lines, store ${storeLines}, marks ${marks}`);
+            const inDocument = storeLines.map((line) => line - 1).filter((row) => row < lines);
+            assert.deepEqual(aceBreakpointRows(page), inDocument, "the marks of the store within the document");
+        }
+        assert.deepEqual(page.errors, []);
+    } finally {
+        page.close();
+    }
+});
+
 // AutoJs6 3-Probe Debugger P8.6: hosts that handle gutter long presses (isGutterLongPressEnabled) get the row of a
 // finger resting on a line number for the long press time, or of a mouse's secondary click there, and open their
 // breakpoint menu; the touch toggles no breakpoint. Earlier hosts answer nothing and nothing changes for them.
