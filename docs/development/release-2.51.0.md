@@ -1,9 +1,9 @@
 # Ace Editor 2.51.0
 
-Release candidate prepared on 2026-11-17 and rebuilt on 2026-11-18 at `2d0619a` (Q199, below). versionCode: 426. Not
-tagged, pushed or published yet; the tag, the GitHub release and the official index entry wait for the maintainer.
-The color of the stop line in dark themes changed after it (2026-11-19, AutoJs6 3-Probe Debugger Q226 A, below), so the
-APKs under "Final APKs" are to be built again before the release.
+Release candidate prepared on 2026-11-17, rebuilt on 2026-11-18 at `2d0619a` (Q199, below) and again on 2026-11-19 at
+`6da6497` (the stop line of dark themes, AutoJs6 3-Probe Debugger Q226 A, and breakpoint requests past the end of the
+document, Q227 A, below). versionCode: 437. Not tagged, pushed or published yet; the tag, the GitHub release and the
+official index entry wait for the maintainer.
 
 It brings together the changes after 2.50.0 (`docs/development/release-2.50.0.md`). It requires AutoJs6 build 5352 or
 later, as 2.50.0 does; the editor contract stays 7.
@@ -32,11 +32,21 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   (Monokai keywords 3.93:1 -> 1.87:1, Idle Fingers functions 2.17:1 -> 1.07:1, Visual Studio Dark keywords 5.65:1 ->
   2.65:1); at 15% they keep about 70% (2.69:1, 1.49:1, 3.87:1; One Dark variables 4.38:1 -> 3.00:1). Light themes keep
   28%, which takes about a tenth of the contrast of their dark syntax colors. Listed under fix in the changelog.
+- A breakpoint request past the end of the document puts no mark, and taking a mark away touches only the row asked for
+  (`6da6497`, AutoJs6 3-Probe Debugger Q227 A). The page script used to clamp the row to the last line, so when the host
+  asked to put or take away a mark past the end (the page already shorter than the text the host knew) the mark of the
+  last line changed, and the host added or removed the breakpoint of the last line on its echo; with a host gutter
+  before AutoJs6 `ae92d970e` / `c8556d011` (3-Probe T295 / T297, which ask for no row past the end) the two kept undoing
+  each other. Rows are now floored, a negative or not numeric row does nothing (`AceCodeEditor` ignores a negative
+  line instead of using the first line), and a mark the page kept past the end of a shorter text can still be taken
+  away; rows within the text behave as before. AutoJs6 6.8.0 only toggles the cursor line and is not affected. Listed
+  under fix in the changelog.
 
 ## Validation
 
 - JVM tests of `:app:testDebugUnitTest`: 198 tests in 40 classes, 0 failures (with the 5 new `AceHostCallbacksTest`
-  cases; the same at `2d0619a`); `lintDebug`, `assembleDebug` and `assembleDebugAndroidTest` passed on the first tree.
+  cases; the same at `2d0619a` and at `6da6497`); `lintDebug`, `assembleDebug` and `assembleDebugAndroidTest` passed on
+  the first tree and at `6da6497`.
 - Page checks: `tools/ace-mobile/verify-overlay.mjs` (590 assertions at `2d0619a`, with the long press on line numbers:
   reported once, no tap, scroll or selection toolbar after it, quick taps and drags unchanged, a declined long press and
   a host without support unchanged, text long press, two fingers; touches delivered late with their own times: a held
@@ -68,8 +78,17 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   together did the same; taps still toggled; "Edit breakpoint..." opened the menu of the cursor line), and 4 / 4 again
   with Ace Editor 2.0.2 (Redmi) and 2.0.4 (OnePlus), whose held touches do nothing as before (AutoJs6
   `docs/dev/evidence/probe-ace-gutter-20261117.md`).
+- Breakpoint requests past the end (Q227 A, `6da6497`): `verify-ace-bridge.mjs` 55 tests with 2 new ones. The first asks
+  the real page for rows within the text (unchanged), past the end (no mark, no echo, also for a toggle), negative and
+  not numeric rows (nothing), and takes away a mark left past the end after `removeFullLines` without touching the last
+  line. The second runs the page against an emulation of the host gutter before T295 / T297 with a breakpoint past the
+  end in the store: a wrapper that clamps like the earlier page changes the store more than 100 times and never settles,
+  the page settles with no store change in either order of the two sides. Both tests fail on the page of `510f1a9`. The
+  3-Probe simulation `notes/3-probe/e4-gutter-loop-sim.py --fixed-page` agrees (earlier page: 666 - 1000 store changes in
+  2000 steps; fixed page: none in 33 runs). An earlier host on a device was not checked (no build of the gutter before
+  T295 with the device tests). `verify-overlay.mjs` 590 checks and the TypeScript check of the 7 scripts passed.
 - Signed release build: `verifySignedReleaseArtifacts`, the 16 KB native page alignment gate (all variants and release)
-  and `appendDigestToReleasedFiles` passed for all five APKs. Each APK reports versionCode 426 and is signed with the
+  and `appendDigestToReleasedFiles` passed for all five APKs. Each APK reports versionCode 437 and is signed with the
   certificate `31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213`.
 - Stop line in dark themes (Q226 A, 2026-11-19): the arm64-v8a debug build of the change (`10ce8f14`) on the Xiaomi Pad
   23046RP50C (968e9f18, Android 15) with an AutoJs6 debug host 6641 of 3-Probe batch 16: the host test
@@ -77,16 +96,24 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   editor; the dark editor shows the 15% line with readable text (AutoJs6
   `docs/dev/evidence/probe-e4-q226-968e9f18-6641-20261119-ace-panel.png` and `...-stop-line-before-after.png`). The
   tablet got Ace Editor 2.0.4 back afterwards.
+- Rebuilt candidate on a device (2026-11-19): Sony XQ-AT72 (Android 12) with an AutoJs6 debug host 6642 built at
+  `afff731f2` (with 3-Probe T295 / T297) and the arm64-v8a APK `63cc4288`: `tools/debug/editor_debug_panel_check.py
+  --tests e4,panel,ui` passed 26 / 26 with none skipped, among them `EditorE4FixesDeviceTest.aceLinesPastTheEndStayStill`
+  and `aceUndoNearTheEnd`. In the dark editor (Gruvbox) the stop line on the cursor line is `#585033`, which is 15% amber
+  over the active line `#3C3836` (28% would give `#736427`); the light editor (Katzenmilch) gives `#EDEBBC`, close to
+  28% over its active line (`#EEEAB7`). The phone got its host 6641 back, without the plugin and the test package.
 
 ## Final APKs
 
 | ABI | CRC32 | SHA-256 | Size (bytes) |
 | --- | --- | --- | ---: |
-| arm64-v8a | ca58268f | fb27fabfcec3bc36472df1853871fac87df32a5e12643db02e67cad592b7b31e | 18,609,766 |
-| armeabi-v7a | a346ba8c | 9c6a280af7d88d26f33c4017d1e6a12e6bf88c89f6616c678fdd5aa76ef5a5f6 | 18,555,468 |
-| universal | 83197d9c | d7afc9770a6f39cbc8771672807cf1b6899f4e228d086f39b1e2bed816aafc62 | 20,170,595 |
-| x86 | 1adcf8b4 | 6fc955dd731bd41828452baf6c5c12d0bf355bfd9fee9ab2ffd742c143c501f2 | 17,819,795 |
-| x86_64 | 05ab8140 | 237140baf4aed22e4d090ac7cd32f81759715a2cc9a640b2ecb4ce49928291ee | 18,642,675 |
+| arm64-v8a | 63cc4288 | 19c348fb62a74c4a40869588763f2f13d2ffe467957efbde5ab6af68b9595784 | 18,633,239 |
+| armeabi-v7a | e84fc888 | 90154f2d2a3c9625558614018142e2bb5cd67911c5d6c13f61645be815b6d6a6 | 18,578,941 |
+| universal | a4e07af8 | e3b1360ad9612d4395388c3a3a92a51879808d8b9dacfd04b4a1b34b0ff51b4e | 20,194,068 |
+| x86 | 110d0b33 | ec7cded5089e8803ecd53c3320a8eedda6cfccf011462c55433a3f4aace992c5 | 17,843,268 |
+| x86_64 | 03ddde09 | c6058df39c8383bd113358bf5cc26473f6be4937e8cfd3376cf0666594d093d2 | 18,666,148 |
 
-The file names are `autojs6-plugin-ace-editor-v2.51.0-<abi>-<crc32>.apk`. They replace the first candidate of
-2026-11-17 (arm64-v8a `1950b2f4`, x86_64 `a3fefb8d`, ...), which was never published.
+The file names are `autojs6-plugin-ace-editor-v2.51.0-<abi>-<crc32>.apk`, built at `6da6497`. They replace the
+candidate of 2026-11-18 (`2d0619a`: arm64-v8a `ca58268f`, armeabi-v7a `a346ba8c`, universal `83197d9c`, x86
+`1adcf8b4`, x86_64 `05ab8140`) and the first one of 2026-11-17 (arm64-v8a `1950b2f4`, x86_64 `a3fefb8d`, ...), neither
+of which was published.
