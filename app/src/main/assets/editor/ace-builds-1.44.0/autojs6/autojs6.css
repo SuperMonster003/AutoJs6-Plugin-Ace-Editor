@@ -127,6 +127,12 @@ body.ace-ready #editor {
     background: rgba(255, 214, 0, 0.28);
 }
 
+/* Dark themes mix less amber into the stop line: their syntax colors are light, and a brighter line takes their contrast
+   (AutoJs6 3-Probe Debugger Q226 A; at 15% the main syntax colors keep about 70% of their contrast, at 28% about half). */
+.ace_dark .autojs6_debug_line {
+    background: rgba(255, 214, 0, 0.15);
+}
+
 .ace_gutter,
 .ace_gutter-cell,
 .ace_gutter-cell_svg-icons {

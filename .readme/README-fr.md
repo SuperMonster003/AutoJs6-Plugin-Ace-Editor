@@ -190,6 +190,7 @@ Les installations de production doivent utiliser une signature approuvée par Au
 ###### 2026/11/17
 
 * `Fonctionnalité` Un appui long sur un numéro de ligne de la gouttière ouvre le menu des points d'arrêt d'AutoJs6, pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; avec une souris, clic droit sur le numéro de ligne (nécessite AutoJs6 6.8.1; dans les versions antérieures, un appui long sur un numéro de ligne ne fait rien)
+* `Correctif` Dans les thèmes sombres, le fond de la ligne où le débogueur s'est arrêté était trop clair, ce qui rendait le texte difficile à lire
 
 # v2.50.0
 

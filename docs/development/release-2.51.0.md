@@ -2,6 +2,8 @@
 
 Release candidate prepared on 2026-11-17 and rebuilt on 2026-11-18 at `2d0619a` (Q199, below). versionCode: 426. Not
 tagged, pushed or published yet; the tag, the GitHub release and the official index entry wait for the maintainer.
+The color of the stop line in dark themes changed after it (2026-11-19, AutoJs6 3-Probe Debugger Q226 A, below), so the
+APKs under "Final APKs" are to be built again before the release.
 
 It brings together the changes after 2.50.0 (`docs/development/release-2.50.0.md`). It requires AutoJs6 build 5352 or
 later, as 2.50.0 does; the editor contract stays 7.
@@ -24,6 +26,12 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   navigation holds touches that start within about 24 dp of a side edge until they end, so on a OnePlus OPD2413 the left
   part of the gutter did nothing when held. A late quick touch stays a tap, and a touch canceled on the way offers
   nothing. The changelog entry stays as it is (the long press now works there as described).
+- In dark themes (`.ace_dark`) the line the debugger stopped at mixes 15% of the amber `#FFD600` into the background
+  instead of 28% (`autojs6.css`, AutoJs6 3-Probe Debugger Q226 A, with the native editor of AutoJs6 changed the same
+  way): the syntax colors of dark themes are light, and the brighter line left them about half of their contrast
+  (Monokai keywords 3.93:1 -> 1.87:1, Idle Fingers functions 2.17:1 -> 1.07:1, Visual Studio Dark keywords 5.65:1 ->
+  2.65:1); at 15% they keep about 70% (2.69:1, 1.49:1, 3.87:1; One Dark variables 4.38:1 -> 3.00:1). Light themes keep
+  28%, which takes about a tenth of the contrast of their dark syntax colors. Listed under fix in the changelog.
 
 ## Validation
 
@@ -63,6 +71,12 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
 - Signed release build: `verifySignedReleaseArtifacts`, the 16 KB native page alignment gate (all variants and release)
   and `appendDigestToReleasedFiles` passed for all five APKs. Each APK reports versionCode 426 and is signed with the
   certificate `31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213`.
+- Stop line in dark themes (Q226 A, 2026-11-19): the arm64-v8a debug build of the change (`10ce8f14`) on the Xiaomi Pad
+  23046RP50C (968e9f18, Android 15) with an AutoJs6 debug host 6641 of 3-Probe batch 16: the host test
+  `EditorE4FixesDeviceTest.aceLookFollowsTheEditor` stopped at line 4 in the four light / dark looks of the app and the
+  editor; the dark editor shows the 15% line with readable text (AutoJs6
+  `docs/dev/evidence/probe-e4-q226-968e9f18-6641-20261119-ace-panel.png` and `...-stop-line-before-after.png`). The
+  tablet got Ace Editor 2.0.4 back afterwards.
 
 ## Final APKs
 
