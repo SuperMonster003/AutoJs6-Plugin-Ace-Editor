@@ -9,7 +9,7 @@
       "released_date": "2026/11/17",
       "feature": [
         "行號欄支援長按行號開啟 AutoJs6 的斷點選單, 用於新增斷點, 條件斷點與日誌點, 或編輯, 啟用/停用與移除已有斷點; 使用滑鼠時右鍵點擊行號 (需要 AutoJs6 6.8.1, 較早的版本中長按行號不會執行任何操作)",
-        "pdf 的宣告與補全補充 3-Paper PDF 1.1.0 的方法 (AutoJs6 6.8.1): 輸入 pdf. 時提示表單讀取與填寫, 水印, 頁碼, 頁眉, 頁腳與印章, 文字層, 壓縮, 文檔資訊與大綱, 可搜尋 PDF 等方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) 及其 Async 形態, 以及選項欄位與 PdfFormField 等結果類型, PdfDocument 也有這些方法; 插件為 1.0.x 時這些方法失敗於 UNSUPPORTED; outline 的返回值帶唯讀屬性 truncated, 大綱超出插件單次回應的上限而只返回前面一部分時為 true; 同步 Node.js / Bun 的 pdf 宣告"
+        "pdf 的宣告與補全補充 3-Paper PDF 1.1.0 的方法 (AutoJs6 6.8.1): 輸入 pdf. 時提示表單讀取與填寫, 水印, 頁碼, 頁眉, 頁腳與印章, 文字層, 壓縮, 文檔資訊與大綱, 可搜尋 PDF 等方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) 及其 Async 形態, 以及選項欄位與 PdfFormField 等結果類型, PdfDocument 也有這些方法; 插件為 1.0.x 時這些方法失敗於 UNSUPPORTED; outline 的返回值帶唯讀屬性 truncated, 大綱超出插件單次回應的上限而只返回前面一部分時為 true; 寫入檔案的結果在 warnings (英文提示) 旁另帶 warningCodes, 每條提示對應一個固定代碼 (Pdf.WarningCode), 方便按代碼顯示自己的文字 (插件為 1.0.x 時為 null); 同步 Node.js / Bun 的 pdf 宣告"
       ],
       "fix": [
         "深色主題下調試時停下的那一行底色過亮導致文字難以辨認的問題",
