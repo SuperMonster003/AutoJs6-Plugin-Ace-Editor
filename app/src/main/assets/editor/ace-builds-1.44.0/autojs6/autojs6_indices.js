@@ -4752,8 +4752,8 @@
                 {
                     "name": "fileProviderAuthority",
                     "type": "variable",
-                    "doc": "fileProviderAuthority: 'org.autojs.autojs.fileprovider' | string;",
-                    "signature": "fileProviderAuthority: 'org.autojs.autojs.fileprovider' | string;"
+                    "doc": "fileProviderAuthority: 'org.autojs.autojs6.fileprovider' | string;",
+                    "signature": "fileProviderAuthority: 'org.autojs.autojs6.fileprovider' | string;"
                 },
                 {
                     "name": "intent",
@@ -43015,6 +43015,44 @@
                     "type": "function",
                     "doc": "viewAsync(pathOrRows: string | Xlsx.Rows, options?: Xlsx.ViewOptions | null): Xlsx.XlsxPromise<Xlsx.SheetViewSession>;",
                     "signature": "viewAsync(pathOrRows: string | Xlsx.Rows, options?: Xlsx.ViewOptions | null): Xlsx.XlsxPromise<Xlsx.SheetViewSession>;"
+                },
+                {
+                    "name": "fill",
+                    "type": "function",
+                    "doc": "fill(template: string, output: Xlsx.Output, data: { [key: string]: any }, options?: Xlsx.FillOptions | null): Xlsx.SheetResult;",
+                    "signature": "fill(template: string, output: Xlsx.Output, data: { [key: string]: any }, options?: Xlsx.FillOptions | null): Xlsx.SheetResult;"
+                },
+                {
+                    "name": "fillAsync",
+                    "type": "function",
+                    "doc": "fillAsync(template: string, output: Xlsx.Output, data: { [key: string]: any }, options?: (Xlsx.FillOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.SheetResult>;",
+                    "signature": "fillAsync(template: string, output: Xlsx.Output, data: { [key: string]: any }, options?: (Xlsx.FillOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.SheetResult>;"
+                },
+                {
+                    "name": "renderImage",
+                    "type": "function",
+                    "doc": "renderImage(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions): Xlsx.PagedRenderResult;",
+                    "signature": "renderImage(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions): Xlsx.PagedRenderResult;",
+                    "signatures": [
+                        "renderImage(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions): Xlsx.PagedRenderResult;",
+                        "renderImage(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.SingleRenderOptions) | null): Xlsx.RenderResult;",
+                        "renderImage(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.MaybePagedRenderOptions) | null): Xlsx.RenderResult | Xlsx.PagedRenderResult;",
+                        "renderImage(pathOrRows: string | Xlsx.Rows, output: null | undefined, options?: (Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions) | null): ImageWrapper;",
+                        "renderImage(pathOrRows: string | Xlsx.Rows, options?: Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions): ImageWrapper;"
+                    ]
+                },
+                {
+                    "name": "renderImageAsync",
+                    "type": "function",
+                    "doc": "renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions & Xlsx.ProgressOptions): Xlsx.XlsxPromise<Xlsx.PagedRenderResult>;",
+                    "signature": "renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions & Xlsx.ProgressOptions): Xlsx.XlsxPromise<Xlsx.PagedRenderResult>;",
+                    "signatures": [
+                        "renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions & Xlsx.ProgressOptions): Xlsx.XlsxPromise<Xlsx.PagedRenderResult>;",
+                        "renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.SingleRenderOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.RenderResult>;",
+                        "renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.MaybePagedRenderOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.RenderResult | Xlsx.PagedRenderResult>;",
+                        "renderImageAsync(pathOrRows: string | Xlsx.Rows, output: null | undefined, options?: (Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<ImageWrapper>;",
+                        "renderImageAsync(pathOrRows: string | Xlsx.Rows, options?: Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions & Xlsx.ProgressOptions): Xlsx.XlsxPromise<ImageWrapper>;"
+                    ]
                 }
             ],
             "xlsx.XlsxError": [

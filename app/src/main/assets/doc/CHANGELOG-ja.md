@@ -10,6 +10,7 @@
 
 * `機能` 行番号欄で行番号を長押しすると AutoJs6 のブレークポイントメニューを開けるように対応, ブレークポイント, 条件付きブレークポイント, ログポイントの追加や既存のブレークポイントの編集, 有効/無効の切り替え, 削除に使用; マウスでは行番号を右クリック (AutoJs6 6.8.1 が必要, それ以前のバージョンでは行番号を長押ししても何も起こらない)
 * `機能` pdf の 3-Paper PDF 1.1.0 メソッドの宣言と補完 (AutoJs6 6.8.1): pdf. と入力すると, フォームの読み取りと入力, 透かし, ページ番号, ヘッダー, フッター, スタンプ, テキストレイヤー, 圧縮, 文書情報とアウトライン, 検索可能な PDF などのメソッド (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) とその Async 形式, およびオプションのフィールドと PdfFormField などの結果の型を候補に表示; PdfDocument にも同じメソッドがある; プラグインが 1.0.x のときこれらのメソッドは UNSUPPORTED で失敗; outline の戻り値には読み取り専用の truncated プロパティがあり, アウトラインがプラグインの 1 回の応答に収まらず先頭部分だけが返されたときは true; ファイルを書き出す結果には warnings (英語の注意) と並んで warningCodes があり, 注意ごとの固定コード (Pdf.WarningCode) でスクリプト独自の文言を表示できる (プラグインが 1.0.x のときは null); Node.js / Bun の pdf 宣言を同期
+* `機能` xlsx の 3-Tally Sheet 1.1.0 機能の宣言と補完 (AutoJs6 6.8.1): xlsx. と入力すると, テンプレートへの差し込み (fill) と表の画像化 (renderImage) とその Async 形式を候補に表示し, シート (Sheet) では renderImage とグラフのメソッド (addChart, charts, updateChart, removeChart) を, Writer では addChart を候補に表示, オプションのフィールドと FillOptions, ChartSpec, ChartInfo などの型も追加; ファイル形式 Format に ods を追加; プラグインが 1.0.x のときこれらの呼び出しは UNSUPPORTED で失敗; SheetFileInfo の dateSystem を数値 1900 または 1904 に変更; Node.js / Bun の xlsx 宣言を同期
 * `修正` ダークテーマでデバッグ中に停止した行の背景が明るすぎて文字が読みにくい問題
 * `修正` ドキュメント末尾の行を削除した後, 最終行のブレークポイントが誤って追加または削除されることがある問題
 * `修正` app.intentToShell の宣言にある例で AutoJs6 の設定ページを開けず (パッケージ名とクラス名が無効), app.fileProviderAuthority の型も古いパッケージ名を使っていた問題

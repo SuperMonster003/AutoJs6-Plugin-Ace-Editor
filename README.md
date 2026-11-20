@@ -191,6 +191,7 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 
 * `新增` 行号栏支持长按行号打开 AutoJs6 的断点菜单, 用于添加断点, 条件断点与日志点, 或编辑, 启用/停用与移除已有断点; 使用鼠标时右键点击行号 (需要 AutoJs6 6.8.1, 更早的版本中长按行号不做任何操作)
 * `新增` pdf 的声明与补全补充 3-Paper PDF 1.1.0 的方法 (AutoJs6 6.8.1): 输入 pdf. 时提示表单读取与填写, 水印, 页码, 页眉, 页脚与印章, 文本层, 压缩, 文档信息与大纲, 可搜索 PDF 等方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) 及其 Async 形态, 以及选项字段与 PdfFormField 等结果类型, PdfDocument 也有这些方法; 插件为 1.0.x 时这些方法失败于 UNSUPPORTED; outline 的返回值带只读属性 truncated, 大纲超出插件单次应答的上限而只返回前面一部分时为 true; 写文件的结果在 warnings (英文提示) 旁另带 warningCodes, 每条提示对应一个固定代码 (Pdf.WarningCode), 便于按代码显示自己的文字 (插件为 1.0.x 时为 null); 同步 Node.js / Bun 的 pdf 声明
+* `新增` xlsx 的声明与补全补充 3-Tally Sheet 1.1.0 的功能 (AutoJs6 6.8.1): 输入 xlsx. 时提示模板填充 (fill) 与表格转图片 (renderImage) 及其 Async 形态, 工作表 (Sheet) 提示 renderImage 与图表方法 (addChart, charts, updateChart, removeChart), Writer 提示 addChart, 以及选项字段与 FillOptions, ChartSpec, ChartInfo 等类型, 文件格式 Format 增加 ods; 插件为 1.0.x 时这些调用失败于 UNSUPPORTED; SheetFileInfo 的 dateSystem 改为数字 1900 或 1904; 同步 Node.js / Bun 的 xlsx 声明
 * `修复` 暗色主题下调试时停下的那一行底色过亮导致文字难以辨认的问题
 * `修复` 删除文档末尾的行后, 最后一行的断点可能被错误添加或移除的问题
 * `修复` app.intentToShell 方法声明中的示例无法打开 AutoJs6 设置页面 (包名与类名已失效) 及 app.fileProviderAuthority 属性的类型使用旧包名的问题

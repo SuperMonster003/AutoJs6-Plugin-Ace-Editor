@@ -155,7 +155,7 @@ declare namespace AutoJs6 {
         autojs: Internal.Autojs;
         versionCode: number;
         versionName: string;
-        fileProviderAuthority: 'org.autojs.autojs.fileprovider' | string;
+        fileProviderAuthority: 'org.autojs.autojs6.fileprovider' | string;
         intent(o: Intent.Common | Intent): Intent;
         startActivity(o: Intent.CommonWithRoot | string | Intent | android.net.Uri | java.net.URI): void;
         startActivity(o: Intent.CommonWithRoot | Intent, options: Intent.CommonWithRoot): void;
@@ -7304,6 +7304,18 @@ declare namespace AutoJs6 {
         createWriterAsync(path: string, options?: Xlsx.WriterOptions | null): Xlsx.XlsxPromise<Xlsx.Writer>;
         view(pathOrRows: string | Xlsx.Rows, options?: Xlsx.ViewOptions | null): Xlsx.SheetViewSession;
         viewAsync(pathOrRows: string | Xlsx.Rows, options?: Xlsx.ViewOptions | null): Xlsx.XlsxPromise<Xlsx.SheetViewSession>;
+        fill(template: string, output: Xlsx.Output, data: { [key: string]: any }, options?: Xlsx.FillOptions | null): Xlsx.SheetResult;
+        fillAsync(template: string, output: Xlsx.Output, data: { [key: string]: any }, options?: (Xlsx.FillOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.SheetResult>;
+        renderImage(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions): Xlsx.PagedRenderResult;
+        renderImage(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.SingleRenderOptions) | null): Xlsx.RenderResult;
+        renderImage(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.MaybePagedRenderOptions) | null): Xlsx.RenderResult | Xlsx.PagedRenderResult;
+        renderImage(pathOrRows: string | Xlsx.Rows, output: null | undefined, options?: (Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions) | null): ImageWrapper;
+        renderImage(pathOrRows: string | Xlsx.Rows, options?: Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions): ImageWrapper;
+        renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options: Xlsx.RenderImageOptions & Xlsx.PagedRenderOptions & Xlsx.ProgressOptions): Xlsx.XlsxPromise<Xlsx.PagedRenderResult>;
+        renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.SingleRenderOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.RenderResult>;
+        renderImageAsync(pathOrRows: string | Xlsx.Rows, output: string, options?: (Xlsx.RenderImageOptions & Xlsx.MaybePagedRenderOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<Xlsx.RenderResult | Xlsx.PagedRenderResult>;
+        renderImageAsync(pathOrRows: string | Xlsx.Rows, output: null | undefined, options?: (Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions & Xlsx.ProgressOptions) | null): Xlsx.XlsxPromise<ImageWrapper>;
+        renderImageAsync(pathOrRows: string | Xlsx.Rows, options?: Xlsx.RenderImageOptions & Xlsx.ImageRenderOptions & Xlsx.ProgressOptions): Xlsx.XlsxPromise<ImageWrapper>;
     }
 
     interface Xlsx_XlsxError {

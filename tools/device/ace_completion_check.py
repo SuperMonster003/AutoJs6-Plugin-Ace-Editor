@@ -54,6 +54,12 @@ CASES = {
     'xlsx-alias-members': ('$xlsx.', 'wr'),
     'xlsx-write-options': ("xlsx.write('/sdcard/a.xlsx', [['a', 1]], {", 'fr'),
     'xlsx-sheet-members': ("let sh = xlsx.open('/sdcard/a.xlsx').sheet(0);\nsh.", 'set'),
+    # 3-Tally Sheet 1.1.0: fill and renderImage on the module, the chart methods on a sheet, the keys of a chart spec.
+    'xlsx-fill-members': ('xlsx.', 'fi'),
+    'xlsx-render-members': ('$xlsx.', 'ren'),
+    'xlsx-render-options': ("xlsx.renderImage('/sdcard/a.xlsx', '/sdcard/a.png', {", 'pa'),
+    'xlsx-sheet-chart-members': ("let sh = xlsx.open('/sdcard/a.xlsx').sheet(0);\nsh.", 'chart'),
+    'xlsx-chart-spec-options': ("let sh = xlsx.open('/sdcard/a.xlsx').sheet(0);\nsh.addChart({", 'st'),
     # No suggestion list: the highlighting of a few lines, the last call with an option value the declarations reject.
     'highlight': ("let r = video.record({frameRate: 30});\nlet m = audio.probe('/sdcard/a.m4a');\n"
                   "video.transform('/sdcard/a.mp4', {flip: 'diagonal'});\nlet n = ", '1'),
