@@ -60,6 +60,8 @@ CASES = {
     'xlsx-render-options': ("xlsx.renderImage('/sdcard/a.xlsx', '/sdcard/a.png', {", 'pa'),
     'xlsx-sheet-chart-members': ("let sh = xlsx.open('/sdcard/a.xlsx').sheet(0);\nsh.", 'chart'),
     'xlsx-chart-spec-options': ("let sh = xlsx.open('/sdcard/a.xlsx').sheet(0);\nsh.addChart({", 'st'),
+    'xlsx-fill-format-option': ("xlsx.fill('/sdcard/t.xlsx', '/sdcard/o.out', {}, {", 'fo'),
+    'xlsx-error-max-scale': ("let err = new xlsx.XlsxError('x');\nerr.", 'max'),
     # No suggestion list: the highlighting of a few lines, the last call with an option value the declarations reject.
     'highlight': ("let r = video.record({frameRate: 30});\nlet m = audio.probe('/sdcard/a.m4a');\n"
                   "video.transform('/sdcard/a.mp4', {flip: 'diagonal'});\nlet n = ", '1'),
