@@ -13,7 +13,8 @@
       ],
       "fix": [
         "Dans les thèmes sombres, le fond de la ligne où le débogueur s'est arrêté était trop clair, ce qui rendait le texte difficile à lire",
-        "Après la suppression de lignes à la fin du document, un point d'arrêt pouvait être ajouté ou retiré à tort sur la dernière ligne"
+        "Après la suppression de lignes à la fin du document, un point d'arrêt pouvait être ajouté ou retiré à tort sur la dernière ligne",
+        "L'exemple de la déclaration de app.intentToShell n'ouvrait pas la page des paramètres d'AutoJs6 (noms de paquet et de classe obsolètes), et le type de app.fileProviderAuthority utilisait l'ancien nom de paquet"
       ]
     },
     "v2.50.0": {

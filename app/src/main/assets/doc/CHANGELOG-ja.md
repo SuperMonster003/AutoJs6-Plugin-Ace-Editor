@@ -12,6 +12,7 @@
 * `機能` pdf の 3-Paper PDF 1.1.0 メソッドの宣言と補完 (AutoJs6 6.8.1): pdf. と入力すると, フォームの読み取りと入力, 透かし, ページ番号, ヘッダー, フッター, スタンプ, テキストレイヤー, 圧縮, 文書情報とアウトライン, 検索可能な PDF などのメソッド (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) とその Async 形式, およびオプションのフィールドと PdfFormField などの結果の型を候補に表示; PdfDocument にも同じメソッドがある; プラグインが 1.0.x のときこれらのメソッドは UNSUPPORTED で失敗; outline の戻り値には読み取り専用の truncated プロパティがあり, アウトラインがプラグインの 1 回の応答に収まらず先頭部分だけが返されたときは true; ファイルを書き出す結果には warnings (英語の注意) と並んで warningCodes があり, 注意ごとの固定コード (Pdf.WarningCode) でスクリプト独自の文言を表示できる (プラグインが 1.0.x のときは null); Node.js / Bun の pdf 宣言を同期
 * `修正` ダークテーマでデバッグ中に停止した行の背景が明るすぎて文字が読みにくい問題
 * `修正` ドキュメント末尾の行を削除した後, 最終行のブレークポイントが誤って追加または削除されることがある問題
+* `修正` app.intentToShell の宣言にある例で AutoJs6 の設定ページを開けず (パッケージ名とクラス名が無効), app.fileProviderAuthority の型も古いパッケージ名を使っていた問題
 
 # v2.50.0
 

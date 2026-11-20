@@ -193,6 +193,7 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 * `新增` pdf 的声明与补全补充 3-Paper PDF 1.1.0 的方法 (AutoJs6 6.8.1): 输入 pdf. 时提示表单读取与填写, 水印, 页码, 页眉, 页脚与印章, 文本层, 压缩, 文档信息与大纲, 可搜索 PDF 等方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) 及其 Async 形态, 以及选项字段与 PdfFormField 等结果类型, PdfDocument 也有这些方法; 插件为 1.0.x 时这些方法失败于 UNSUPPORTED; outline 的返回值带只读属性 truncated, 大纲超出插件单次应答的上限而只返回前面一部分时为 true; 写文件的结果在 warnings (英文提示) 旁另带 warningCodes, 每条提示对应一个固定代码 (Pdf.WarningCode), 便于按代码显示自己的文字 (插件为 1.0.x 时为 null); 同步 Node.js / Bun 的 pdf 声明
 * `修复` 暗色主题下调试时停下的那一行底色过亮导致文字难以辨认的问题
 * `修复` 删除文档末尾的行后, 最后一行的断点可能被错误添加或移除的问题
+* `修复` app.intentToShell 方法声明中的示例无法打开 AutoJs6 设置页面 (包名与类名已失效) 及 app.fileProviderAuthority 属性的类型使用旧包名的问题
 
 # v2.50.0
 

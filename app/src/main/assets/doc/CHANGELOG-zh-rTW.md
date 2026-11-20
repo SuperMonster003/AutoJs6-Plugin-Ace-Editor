@@ -12,6 +12,7 @@
 * `新增` pdf 的宣告與補全補充 3-Paper PDF 1.1.0 的方法 (AutoJs6 6.8.1): 輸入 pdf. 時提示表單讀取與填寫, 浮水印, 頁碼, 頁首, 頁尾與印章, 文字層, 壓縮, 文件資訊與大綱, 可搜尋 PDF 等方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) 及其 Async 形式, 以及選項欄位與 PdfFormField 等結果型別, PdfDocument 也有這些方法; 外掛為 1.0.x 時這些方法失敗於 UNSUPPORTED; outline 的傳回值帶唯讀屬性 truncated, 大綱超出外掛單次回應的上限而只傳回前面一部分時為 true; 寫入檔案的結果在 warnings (英文提示) 旁另帶 warningCodes, 每則提示對應一個固定代碼 (Pdf.WarningCode), 方便依代碼顯示自己的文字 (外掛為 1.0.x 時為 null); 同步 Node.js / Bun 的 pdf 宣告
 * `修復` 深色主題下除錯時停下的那一行底色過亮導致文字難以辨識的問題
 * `修復` 刪除文件末尾的行後, 最後一行的中斷點可能被錯誤新增或移除的問題
+* `修復` app.intentToShell 方法宣告中的範例無法開啟 AutoJs6 設定頁面 (套件名稱與類別名稱已失效) 及 app.fileProviderAuthority 屬性的型別使用舊套件名稱的問題
 
 # v2.50.0
 

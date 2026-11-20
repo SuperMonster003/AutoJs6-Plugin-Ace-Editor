@@ -12,6 +12,7 @@
 * `Feature` Declarations and completion of the 3-Paper PDF 1.1.0 methods of pdf (AutoJs6 6.8.1): typing pdf. suggests the methods for reading and filling forms, watermarks, page numbers, headers, footers and stamps, text layers, compression, document information and outlines, and searchable PDFs (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) with their Async forms, and the option fields and result types such as PdfFormField; PdfDocument has these methods too; with plugin 1.0.x these methods fail with UNSUPPORTED; the result of outline has the read-only truncated property, true when the outline is larger than one answer of the plugin and only its first entries came back; the results of writing files have warningCodes next to warnings (English notes), a fixed code (Pdf.WarningCode) per note so that scripts can show their own text by code (null with plugin 1.0.x); the Node.js / Bun pdf declarations are synced
 * `Fix` Issue where the background of the line the debugger stopped at was too bright in dark themes, making the text hard to read
 * `Fix` Issue where a breakpoint on the last line could be wrongly added or removed after deleting lines at the end of the document
+* `Fix` Issue where the example in the app.intentToShell declaration could not open the AutoJs6 settings page (outdated package and class names) and the type of app.fileProviderAuthority used the old package name
 
 # v2.50.0
 

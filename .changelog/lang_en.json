@@ -13,7 +13,8 @@
       ],
       "fix": [
         "Issue where the background of the line the debugger stopped at was too bright in dark themes, making the text hard to read",
-        "Issue where a breakpoint on the last line could be wrongly added or removed after deleting lines at the end of the document"
+        "Issue where a breakpoint on the last line could be wrongly added or removed after deleting lines at the end of the document",
+        "Issue where the example in the app.intentToShell declaration could not open the AutoJs6 settings page (outdated package and class names) and the type of app.fileProviderAuthority used the old package name"
       ]
     },
     "v2.50.0": {

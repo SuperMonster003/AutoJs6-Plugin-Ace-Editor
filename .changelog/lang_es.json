@@ -13,7 +13,8 @@
       ],
       "fix": [
         "Problema por el que el fondo de la línea en la que se detuvo el depurador era demasiado claro en los temas oscuros y dificultaba la lectura del texto",
-        "Problema por el que, tras eliminar líneas al final del documento, se podía añadir o quitar por error un punto de interrupción en la última línea"
+        "Problema por el que, tras eliminar líneas al final del documento, se podía añadir o quitar por error un punto de interrupción en la última línea",
+        "Problema por el que el ejemplo de la declaración de app.intentToShell no abría la página de configuración de AutoJs6 (nombres de paquete y de clase obsoletos) y el tipo de app.fileProviderAuthority usaba el nombre de paquete antiguo"
       ]
     },
     "v2.50.0": {

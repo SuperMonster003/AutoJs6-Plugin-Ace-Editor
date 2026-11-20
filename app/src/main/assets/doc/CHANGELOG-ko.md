@@ -12,6 +12,7 @@
 * `기능` pdf의 3-Paper PDF 1.1.0 메서드 선언과 자동 완성 (AutoJs6 6.8.1): pdf.를 입력하면 양식 읽기와 채우기, 워터마크, 페이지 번호, 머리글, 바닥글, 스탬프, 텍스트 레이어, 압축, 문서 정보와 개요, 검색 가능한 PDF 등의 메서드 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable)와 Async 형태, 그리고 옵션 필드와 PdfFormField 등 결과 타입을 제안; PdfDocument에도 같은 메서드가 있음; 플러그인이 1.0.x이면 이 메서드들은 UNSUPPORTED로 실패; outline의 반환값에는 읽기 전용 속성 truncated가 있어 개요가 플러그인의 한 번 응답에 다 들어가지 않아 앞부분만 반환되면 true; 파일을 쓰는 결과에는 warnings (영문 안내) 옆에 warningCodes가 있어 안내마다 정해진 코드 (Pdf.WarningCode)로 스크립트 자체 문구를 표시할 수 있음 (플러그인이 1.0.x이면 null); Node.js / Bun의 pdf 선언 동기화
 * `수정` 어두운 테마에서 디버깅 중 멈춘 줄의 배경이 너무 밝아 글자를 읽기 어려운 문제
 * `수정` 문서 끝의 줄을 삭제한 후 마지막 줄의 중단점이 잘못 추가되거나 제거될 수 있는 문제
+* `수정` app.intentToShell 선언의 예제로 AutoJs6 설정 페이지를 열 수 없고 (패키지 이름과 클래스 이름이 더 이상 유효하지 않음) app.fileProviderAuthority의 타입도 이전 패키지 이름을 쓰던 문제
 
 # v2.50.0
 
