@@ -1,0 +1,6 @@
+/* Base styles */
+body{margin:0;padding:0;font-family:"Noto Sans SC",Roboto,sans-serif}
+a:hover,a:focus{color:#06c;text-decoration:underline}
+.card>h2+p{margin-top:4px}
+ul li::before{content:"\2022  ";color:red}
+input[type="text"],input[title="a  b"]{border:1px solid #ccc}

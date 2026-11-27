@@ -5,8 +5,10 @@ Release candidate prepared on 2026-11-17, rebuilt on 2026-11-18 at `2d0619a` (Q1
 document, Q227 A, below). versionCode: 437. Not tagged, pushed or published yet; the tag, the GitHub release and the
 official index entry wait for the maintainer.
 
-The "Beautify code" changes of 2026-11-27 (AutoJs6 feedback-680 P36, below) came after that candidate, as did the
-completion declarations committed after `6da6497`; a new candidate has to be built and checked before publishing.
+The "Beautify code" changes of 2026-11-27 and 11-28 (AutoJs6 feedback-680 P36 and P38, below) came after that
+candidate, as did the completion declarations committed after `6da6497`; a new candidate has to be built and checked
+before publishing. This version is published with the release gate of AutoJs6 3-Probe Debugger P7 (AutoJs6
+feedback-680 Q213), not on its own.
 
 It brings together the changes after 2.50.0 (`docs/development/release-2.50.0.md`). It requires AutoJs6 build 5352 or
 later, as 2.50.0 does; the editor contract stays 7.
@@ -57,11 +59,24 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   an old WebView refuses nothing because of its age. A refused result keeps the text, the cursor and the undo history
   and calls `notifyError("Beautify failed: ...")`; `AceBeautifyFailures` puts the reason first in the eleven languages
   of the plugin. AutoJs6 6.8.1 shows it in its "Failed to format: ..." toast; 6.8.0 ignores editor errors, so there the
-  code only stays as it is (AutoJs6 feedback-680 Q208 A, pending confirmation). Only JavaScript (with JSX), TypeScript
-  (with TSX) and JSON are formatted; other languages are refused with "formatting is not available for .py files" and
-  the like (Q207 A, pending confirmation). Every run sends a `beautifyReport` event, kept in the runtime event
-  history. `ext-beautify.js` stays byte-identical with the npm package (X-2). Two entries under fix in the changelog;
-  the README and the instructions say which languages are formatted.
+  code only stays as it is (AutoJs6 feedback-680 Q208 A, confirmed on 2026-11-27). JavaScript (with JSX), TypeScript
+  (with TSX), JSON, HTML, XML and CSS are formatted; other languages are refused with "formatting is not available for
+  .py files" and the like (Q207: P36 began with JavaScript, TypeScript and JSON, the maintainer then chose to add
+  HTML, XML and CSS once their output was checked, P38). Every run sends a `beautifyReport` event, kept in the runtime
+  event history. `ext-beautify.js` stays byte-identical with the npm package (X-2). Two entries under fix in the
+  changelog; the README and the instructions say which languages are formatted.
+- "Beautify code" for HTML, XML and CSS (AutoJs6 feedback-680 P38, Q207; design in `docs/development/ace-beautify.md`,
+  "HTML, XML and CSS"). The plugin had no mode for them, so 2.50.0 formatted these files with the rules of whatever
+  mode the editor showed (plain text: every indentation removed). `mode-html.js`, `mode-xml.js` and `mode-css.js` of
+  ace-builds 1.44.0 are added unchanged (95,976 bytes before compression; the lock lists 78 files, 74 of them
+  upstream) and loaded only to tokenize for formatting; formatting does not change the mode the editor shows (these
+  files should show as plain text; an older race can leave them in JavaScript, AutoJs6 feedback-680 Q222). What
+  ext/beautify must not re-indent (`<pre>`, `<textarea>`, non-JavaScript scripts, multi-line attribute values and comments, XML text,
+  CDATA) is kept as written; a self-closed void element no longer shifts the following lines; XML uses no HTML lists.
+  Whitespace may only change where it means nothing, and the result is compared with the original through DOMParser
+  (HTML, XML), `Function` (scripts) and the CSSOM (CSS, styles); a result that would change the page, the text or the
+  CSS is refused like the others. The changelog entry about the languages, the README and the instructions name the
+  six languages.
 
 ## Validation
 

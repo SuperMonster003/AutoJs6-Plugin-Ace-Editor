@@ -2608,13 +2608,15 @@ test("beautify refuses a result that changes the code", async () => {
     }
 });
 
-test("beautify formats only JavaScript, TypeScript and JSON documents", async () => {
+test("beautify formats only JavaScript, TypeScript, JSON, HTML, XML and CSS documents", async () => {
     const page = await openEditor({ layout: false });
     try {
         for (const [documentPath, modeId, text, label] of [
             ["/sdcard/Scripts/a.py", "ace/mode/python", "def f(x):\n    if x:\n        return x\n", ".py"],
             ["/sdcard/Scripts/a.lua", "ace/mode/lua", "if x then\n  y()\nend\n", ".lua"],
             ["/sdcard/Scripts/notes.txt", "ace/mode/text", "  a\n    b\n", ".txt"],
+            // Not among the languages of AutoJs6 feedback-680 P38 (HTML, XML, CSS).
+            ["/sdcard/Scripts/icon.svg", "ace/mode/text", "<svg>\n  <g/>\n</svg>\n", ".svg"],
         ]) {
             page.api.setDocumentPath(documentPath);
             page.api.setText(text);
@@ -2687,6 +2689,290 @@ test("beautify is undone in one step", async () => {
         page.api.undo();
         await sleep(50);
         assert.equal(page.api.getText(), original);
+    } finally {
+        page.close();
+    }
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Format code: HTML, XML and CSS (AutoJs6 feedback-680 P38)
+//
+// The p38-* samples are formatted by ext/beautify alone and by the plugin. Both results are judged on five points and
+// written to build/reports/beautify-p38/report.md (the evidence of P38.1):
+//   a. the same non-whitespace characters in the same order;
+//   b. what must stay as written does (keptParts: attribute values, comments, <pre> / <textarea> and non-JavaScript
+//      scripts, the template literals of scripts, XML text, CDATA and processing instructions, CSS comments, strings
+//      and url());
+//   c. readable: more than one line and some lines indented;
+//   d. formatting the result again changes nothing;
+//   e. the result still parses (XML with DOMParser, the scripts of HTML as JavaScript, CSS with the same rules).
+
+const MARKUP_KINDS = { ".html": "html", ".xml": "xml", ".css": "css" };
+const MARKUP_MODES = { html: "ace/mode/html", xml: "ace/mode/xml", css: "ace/mode/css" };
+const P38_REPORT = path.join(REPOSITORY_ROOT, "build", "reports", "beautify-p38", "report.md");
+
+function markupSamples(refused) {
+    return fs.readdirSync(BEAUTIFY_SAMPLES)
+        .filter((name) => name.startsWith("p38-") && name.includes("-refused-") === refused)
+        .sort();
+}
+
+function markupKind(name) {
+    return MARKUP_KINDS[path.extname(name).toLowerCase()];
+}
+
+function isJavaScriptScript(element) {
+    const type = element.getAttribute("type");
+    return type === null || /^\s*(?:(?:text|application)\/(?:x-)?(?:java|ecma)script|module)?\s*$/i.test(type);
+}
+
+// The template literals of a piece of JavaScript as Ace's JavaScript tokenizer sees them.
+function templateLiteralsOf(page, code) {
+    const EditSession = page.window.ace.require("ace/edit_session").EditSession;
+    const Mode = page.window.ace.require("ace/mode/javascript").Mode;
+    const session = new EditSession(code, new Mode());
+    session.setUseWorker(false);
+    const literals = [];
+    let depth = 0;
+    let current = "";
+    for (let row = 0; row < session.getLength(); row++) {
+        for (const token of session.getTokens(row)) {
+            if (token.type === "string.quasi.start" && depth++ === 0) current = "";
+            if (depth > 0) current += token.value;
+            if (token.type === "string.quasi.end" && --depth === 0) literals.push(current);
+        }
+        if (depth > 0) current += "\n";
+    }
+    return literals;
+}
+
+// The parts of a document whose whitespace means something, in document order.
+function keptParts(page, text, kind) {
+    if (kind === "css") {
+        const comments = text.match(/\/\*[\s\S]*?\*\//g) || [];
+        const rest = text.replace(/\/\*[\s\S]*?\*\//g, " ");
+        const strings = rest.match(/"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/g) || [];
+        const urls = rest.match(/url\([^)]*\)/gi) || [];
+        return [...comments.map((c) => "comment " + c), ...strings.map((s) => "string " + s), ...urls.map((u) => "url " + u)];
+    }
+    const doc = new page.window.DOMParser().parseFromString(text, kind === "html" ? "text/html" : "application/xml");
+    const parts = [];
+    const walk = (node) => {
+        for (const child of node.childNodes) {
+            if (child.nodeType === 1) {
+                for (const attribute of child.attributes) parts.push(`attribute ${attribute.name}=${attribute.value}`);
+                const name = child.nodeName.toLowerCase();
+                if (kind === "html" && (name === "pre" || name === "textarea")) {
+                    parts.push(`${name} ${child.textContent}`);
+                } else if (kind === "html" && name === "script") {
+                    if (isJavaScriptScript(child)) {
+                        for (const literal of templateLiteralsOf(page, child.textContent)) parts.push("template " + literal);
+                    } else {
+                        parts.push("script " + child.textContent);
+                    }
+                } else if (!(kind === "html" && name === "style")) {
+                    walk(child);
+                }
+            } else if (child.nodeType === 3) {
+                if (kind === "xml" && /\S/.test(child.data)) parts.push("text " + child.data);
+            } else if (child.nodeType === 4) {
+                parts.push("cdata " + child.data);
+            } else if (child.nodeType === 7) {
+                parts.push(`pi ${child.target} ${child.data}`);
+            } else if (child.nodeType === 8) {
+                parts.push("comment " + child.data);
+            }
+        }
+    };
+    walk(doc);
+    return parts;
+}
+
+function cssRuleCount(page, text) {
+    const doc = page.window.document;
+    const style = doc.createElement("style");
+    style.setAttribute("media", "not all");
+    style.textContent = text;
+    doc.head.appendChild(style);
+    try {
+        return style.sheet.cssRules.length;
+    } finally {
+        style.remove();
+    }
+}
+
+function parsesAs(page, text, kind, original) {
+    if (kind === "xml") {
+        const doc = new page.window.DOMParser().parseFromString(text, "application/xml");
+        return doc.getElementsByTagName("parsererror").length === 0;
+    }
+    if (kind === "css") return cssRuleCount(page, text) === cssRuleCount(page, original);
+    const scripts = [...new page.window.DOMParser().parseFromString(text, "text/html").querySelectorAll("script")]
+        .filter(isJavaScriptScript);
+    return scripts.every((script) => parsesInNode(script.textContent));
+}
+
+function isReadable(text) {
+    const lines = text.split("\n");
+    return lines.length > 1 && lines.some((line) => /^\s+\S/.test(line));
+}
+
+function nonWhitespace(text) {
+    return text.replace(/\s+/g, "");
+}
+
+// ext/beautify alone on a session of the language's mode (what 2.50.0 would have done with that mode).
+function upstreamBeautify(page, text, kind) {
+    const EditSession = page.window.ace.require("ace/edit_session").EditSession;
+    const Mode = page.window.ace.require(MARKUP_MODES[kind]).Mode;
+    const session = new EditSession(text, new Mode());
+    session.setUseWorker(false);
+    page.window.ace.require("ace/ext/beautify").beautify(session);
+    return session.getValue();
+}
+
+function judge(page, original, formatted, again, kind) {
+    return {
+        a: nonWhitespace(formatted) === nonWhitespace(original),
+        b: JSON.stringify(keptParts(page, formatted, kind)) === JSON.stringify(keptParts(page, original, kind)),
+        c: isReadable(formatted),
+        d: again === formatted,
+        e: parsesAs(page, formatted, kind, original),
+    };
+}
+
+// Formats the editor's text and waits for the report: a mode that is not loaded yet loads first.
+async function runBeautifyAndWait(page) {
+    page.clearCalls();
+    page.api.beautify();
+    const deadline = Date.now() + READY_TIMEOUT_MS;
+    while (!page.events("beautifyReport").length && !page.calls.some((call) => call.name === "notifyError")) {
+        if (Date.now() > deadline) throw new Error("no beautify report");
+        await sleep(20);
+    }
+    const errors = page.calls.filter((call) => call.name === "notifyError").map((call) => call.args[0]);
+    const reports = page.events("beautifyReport");
+    return { errors, report: reports[reports.length - 1] || null };
+}
+
+async function formatDocument(page, documentPath, text) {
+    page.api.setDocumentPath(documentPath);
+    page.api.setText(text);
+    await sleep(20);
+    const result = await runBeautifyAndWait(page);
+    return { ...result, text: page.api.getText(), mode: page.editor.session.getMode().$id };
+}
+
+function fence(text) {
+    return "```\n" + text.replace(/```/g, "` ` `") + "\n```";
+}
+
+test("beautify formats the HTML, XML and CSS samples and keeps what must stay as written", async () => {
+    const page = await openEditor({ layout: false });
+    const rows = [];
+    const outputs = [];
+    try {
+        const names = markupSamples(false);
+        assert.deepEqual(names.map(markupKind).filter((kind, index, all) => all.indexOf(kind) === index).sort(), ["css", "html", "xml"]);
+        for (const kind of ["html", "xml", "css"]) {
+            assert.ok(names.filter((name) => markupKind(name) === kind).length >= 6, kind);
+        }
+        for (const name of names) {
+            const kind = markupKind(name);
+            const original = beautifySample(name);
+            const documentPath = `/sdcard/Scripts/${name}`;
+            const result = await formatDocument(page, documentPath, original);
+            assert.deepEqual(result.errors, [], name);
+            assert.ok(["applied", "unchanged"].includes(result.report.outcome), `${name}: ${result.report.outcome}`);
+            assert.equal(result.report.mode, MARKUP_MODES[kind], name);
+            assert.equal(result.report.tokenCheck, "passed", name);
+            // jsdom has no constructable style sheets; CSS with @import is not put into a <style> element (it would load).
+            const skippable = kind === "css" && /@import/i.test(original);
+            assert.equal(result.report.syntaxCheck, skippable ? "skipped" : "passed", `${name}: ${result.report.syntaxSkipReason}`);
+            // The editor still shows the file as plain text; the mode was loaded for formatting only.
+            assert.equal(result.mode, "ace/mode/text", name);
+            const again = await formatDocument(page, documentPath, result.text);
+            assert.equal(again.report.outcome, "unchanged", name);
+            const plugin = judge(page, original, result.text, again.text, kind);
+            assert.deepEqual(plugin, { a: true, b: true, c: true, d: true, e: true }, name);
+
+            const upstream = upstreamBeautify(page, original, kind);
+            const upstreamJudged = judge(page, original, upstream, upstreamBeautify(page, upstream, kind), kind);
+            const marks = (judged) => ["a", "b", "c", "d", "e"].map((key) => (judged[key] ? "y" : "**n**")).join(" ");
+            rows.push(`| ${name} | ${marks(upstreamJudged)} | ${marks(plugin)} | ${result.report.kept} | ${result.report.syntaxCheck} |`);
+            outputs.push(`### ${name}\n\next/beautify alone:\n\n${fence(upstream)}\n\nPlugin:\n\n${fence(result.text)}`);
+            if (["p38-h02-pre-textarea.html", "p38-x02-strings.xml", "p38-x03-cdata-comments.xml"].includes(name)) {
+                // Why the kept parts are needed: ext/beautify alone re-indents them (T23).
+                assert.equal(upstreamJudged.b, false, `${name}: ext/beautify alone keeps it now`);
+            }
+        }
+        fs.mkdirSync(path.dirname(P38_REPORT), { recursive: true });
+        fs.writeFileSync(P38_REPORT, [
+            "# Format code: HTML, XML and CSS samples (feedback-680 P38)",
+            "",
+            "a: same non-whitespace characters, b: kept parts as written, c: readable, d: formatting again changes nothing, " +
+                "e: still parses. y = yes, **n** = no.",
+            "",
+            "| Sample | ext/beautify alone (a b c d e) | Plugin (a b c d e) | Kept spans | Syntax check (plugin) |",
+            "| --- | --- | --- | --- | --- |",
+            ...rows,
+            "",
+            ...outputs,
+            "",
+        ].join("\n"));
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify refuses HTML, XML and CSS results that would change the page, the text or the CSS", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        const expected = {
+            "p38-c90-refused-nesting.css":
+                "Beautify failed: [code-changed:3] the result would change the code at line 3 (whitespace added in CSS)",
+            "p38-h90-refused-inline-script.html":
+                "Beautify failed: [code-changed:1] the result would change the code at line 1 (whitespace added in the page text)",
+            "p38-x90-refused-unclosed.xml":
+                "Beautify failed: [code-changed:4] the result would change the code at line 4 (whitespace changed in the text)",
+        };
+        assert.deepEqual(markupSamples(true), Object.keys(expected).sort());
+        for (const name of markupSamples(true)) {
+            const original = beautifySample(name);
+            page.api.setDocumentPath(`/sdcard/Scripts/${name}`);
+            page.api.setText(original);
+            await sleep(20);
+            page.editor.clearSelection();
+            page.editor.moveCursorTo(0, 2);
+            const undoDepth = undoDepthOf(page);
+            const result = await runBeautifyAndWait(page);
+            assert.deepEqual(result.errors, [expected[name]], name);
+            assert.equal(result.report.outcome, "refused:code-changed", name);
+            assert.equal(page.api.getText(), original, name);
+            assert.equal(undoDepthOf(page), undoDepth, name);
+            assert.deepEqual(plain(page.editor.getCursorPosition()), { row: 0, column: 2 }, name);
+        }
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify keeps the depth after a self-closed void element and uses no HTML lists for XML", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        for (const [documentPath, text, expected] of [
+            // ext/beautify alone puts the <span> one level too far left after "<br/>".
+            ["/sdcard/Scripts/a.html", "<div>\n<br/>\n<img src=a />\n<span>x</span>\n</div>\n",
+                "<div>\n    <br/>\n    <img src=a />\n    <span>x</span>\n</div>"],
+            // <input/> is not void and <script> holds only elements here; ext/beautify alone breaks lines inside <script>.
+            ["/sdcard/Scripts/ui.xml", "<vertical>\n<input id=\"a\"/>\n<script><step/></script>\n<text>t</text>\n</vertical>\n",
+                "<vertical>\n    <input id=\"a\" />\n    <script>\n        <step />\n    </script>\n    <text>t</text>\n</vertical>"],
+            ["/sdcard/Scripts/one.xml", "<a><b><c>x</c><c>y</c></b></a>", "<a>\n    <b>\n        <c>x</c><c>y</c>\n    </b>\n</a>"],
+        ]) {
+            const result = await formatDocument(page, documentPath, text);
+            assert.deepEqual(result.errors, [], documentPath);
+            assert.equal(result.text, expected, documentPath);
+        }
     } finally {
         page.close();
     }

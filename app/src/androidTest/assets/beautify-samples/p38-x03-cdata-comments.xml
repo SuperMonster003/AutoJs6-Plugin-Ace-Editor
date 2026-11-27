@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!--
+  Configuration for the task runner.
+      Indented note.
+-->
+<config version="2">
+<script><![CDATA[
+    if (a < b && c > d) {
+        run();
+    }
+]]></script>
+<entry key="path">/sdcard/Scripts</entry>
+<entry key="empty"/>
+<?processing instruction?>
+</config>

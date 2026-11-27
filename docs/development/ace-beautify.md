@@ -1,6 +1,6 @@
 # Format code: ext/beautify with checks
 
-Since 2.51.0 (AutoJs6 feedback-680 P36). "Format code" still uses `ace/ext/beautify` of the pinned ace-builds 1.44.0,
+Since 2.51.0 (AutoJs6 feedback-680 P36; HTML, XML and CSS since P38). "Format code" still uses `ace/ext/beautify` of the pinned ace-builds 1.44.0,
 whose file stays byte-identical to the npm tarball (`Roadmap-Ace-1.44.0.md` X-2). Everything else happens around it, in
 `app/src/main/assets/editor/ace-builds-1.44.0/autojs6/autojs6_beautify.js` (loaded right after `ext-beautify.js`):
 
@@ -10,6 +10,7 @@ whose file stays byte-identical to the npm tarball (`Roadmap-Ace-1.44.0.md` X-2)
 | `autojs6/autojs6_ace_bridge.js` (`beautify`) | loads a missing mode, sends the report, applies the result or reports why not |
 | `core/AceBeautifyFailures.kt` | localizes the reason for the host, records the report in the runtime event history |
 | `res/values*/strings.xml` | `text_beautify_failure_*` in the 11 languages of the plugin |
+| `src-min-noconflict/mode-html.js`, `mode-xml.js`, `mode-css.js` | upstream modes, used only to tokenize for formatting (P38) |
 
 ## Why
 
@@ -24,8 +25,17 @@ whose file stays byte-identical to the npm tarball (`Roadmap-Ace-1.44.0.md` X-2)
 
 ## What happens now
 
-1. Only the modes `ace/mode/javascript`, `jsx`, `typescript`, `tsx` and `json` are formatted. Any other language is
-   refused with `[unsupported-language:<extension>]` and the text stays as it is (AutoJs6 feedback-680 Q207).
+1. Only the modes `ace/mode/javascript`, `jsx`, `typescript`, `tsx`, `json`, `html`, `xml` and `css` are formatted.
+   The page has no display mode for `.html` / `.htm`, `.xml` and `.css` files (they should show as plain text); for
+   them the mode comes from the extension (`MODES_BY_EXTENSION`) and is loaded for formatting only, and formatting
+   never changes the mode the editor shows. On a device a file of this kind can show as JavaScript instead: when the
+   document path arrives while the page's first mode (JavaScript) is still loading, `applyDocumentAceMode` in
+   `autojs6_ace_bridge.js` compares with the mode in effect (still plain text), does not switch, and the JavaScript
+   mode then takes over. That race is older than 2.51.0 (it affects every plain-text file) and is left to AutoJs6
+   feedback-680 Q222; formatting is the same either way. Any other language (Python, Lua, plain text,
+   SVG and the rest) is refused with `[unsupported-language:<extension>]` and the text stays as it is (AutoJs6
+   feedback-680 Q207: P36 started with JavaScript, TypeScript and JSON, P38 added HTML, XML and CSS after checking
+   their output; see "HTML, XML and CSS" below). Steps 3 to 7 are those of JavaScript, TypeScript and JSON.
 2. When the session shows another mode (the long line safety mode shows plain text), the language's mode is loaded
    with `ace.config.loadModule` first and the formatting runs once it is there.
 3. The document's tokens give the spans of the template literals (from `string.quasi.start` to the matching
@@ -60,6 +70,73 @@ whose file stays byte-identical to the npm tarball (`Roadmap-Ace-1.44.0.md` X-2)
 
 Lines in the reasons are lines of the document as it is (the refused result is never shown).
 
+## HTML, XML and CSS
+
+ext/beautify has rules for tags (it indents by element and breaks lines around its list of HTML block elements) and
+for CSS (a declaration per line, also inside `<style>`), but like everywhere else it trims and re-indents every row it
+starts. P38 checked its output on the `p38-*` samples (six or more per language: pages with `<style>` and `<script>`,
+`<pre>` and `<textarea>`, attributes over several lines, comments, entities, minified files; Android layouts,
+`strings.xml`, CDATA, processing instructions, an AutoJs6 ui layout, a manifest; `@media`, `@supports`, `@keyframes`,
+`@font-face`, strings, `url()`, custom properties, comments, selectors). On its own it changed `<pre>` and `<textarea>`
+contents, attribute values and XML text spanning lines, the lines inside CDATA, the continuation lines of indented
+comments and the template literals of scripts; it put everything after a self-closed void element (`<br/>`,
+`<input .../>`) one level too far left, and applied the HTML lists to XML too (`<input/>` lost a level, `<script>` got
+line breaks). CSS came out right. So, before ext/beautify runs, these are replaced by placeholders and put back as
+written afterwards (`kept` in the report):
+
+- HTML: whole `<pre>`, `<textarea>` and non-JavaScript `<script>` elements (`type="text/template"` and the like),
+  comments and quoted attribute values that span lines, the template literals of the scripts.
+- XML: every text that has a non-whitespace character, CDATA sections, comments, processing instructions, doctypes
+  and attribute values that span lines, whole elements with `xml:space="preserve"`.
+- CSS: comments and strings that span lines.
+
+The `/>` of a void element reaches ext/beautify as two tokens (`/` and `>`), so it neither counts the element as
+closed nor adds a space (`<br/>` and `<img src=a />` stay as written). For XML, `blockTags` and `singletonTags` of
+ext/beautify are swapped while it runs: no void elements, and the block elements are the names that in this document
+only ever hold elements (no text, no CDATA), so one-line XML gets line breaks inside those and text is never touched.
+
+Then the checks, in this order:
+
+1. The same non-whitespace characters in the same order.
+2. Where whitespace may appear or disappear (whitespace that only changes its amount, a line break for spaces, is
+   always fine except next to XML text):
+   - inside a tag next to `=`, before `>` or `/>` (not when `/>` would join an unquoted value: `src=a />`);
+   - HTML: in scripts (checked as JavaScript tokens, as above) and styles (CSS rules below), at their edges, and next
+     to block elements, `<br>`, the document structure and anything inside `<head>`; never inside text or next to an
+     inline element, so `<span>a</span><script>...</script><span>b</span>` is refused (a line break there would show
+     as a space);
+   - XML: only between two pieces of markup (whitespace-only text); next to text or CDATA it must stay byte for byte;
+   - CSS: next to `{ } ; ,` and comments, around the colon of `name: value`, before `!important`, around `( ) :` of an
+     at-rule's prelude and around the combinators `> + ~` of a selector.
+
+   A failure is `[code-changed:<line>]` with "(whitespace added in the page text)", "(whitespace changed in the text)",
+   "(whitespace added in CSS)" and the like.
+3. Meaning, with what the WebView has (`syntaxParser`):
+   - XML: `DOMParser` (`application/xml`). The original does not parse: skipped. The result does not parse:
+     `[output-invalid:<line>]`. Elements, attributes, comments, CDATA, processing instructions and every text that is
+     not only whitespace must be the same, else `[code-changed:<line>]`.
+   - HTML: `DOMParser` (`text/html`): the same elements, attributes and comments, `<pre>` / `<textarea>` text exactly,
+     other text with its whitespace collapsed; each JavaScript `<script>` is parsed with `Function` (the original
+     parses, the result must too: `[output-invalid:<line>]`), each `<style>` compared through the CSSOM.
+   - CSS: the CSSOM of the original and of the result: selectors, media and supports conditions, keyframe selectors,
+     every declaration with its priority, whitespace normalized where CSS ignores it. The style sheet is a constructed
+     `CSSStyleSheet` (`replaceSync`, which ignores `@import`); without one (old WebViews, jsdom) a `<style
+     media="not all">` in the page, except for CSS with `@import`, which a `<style>` would fetch: then the check is
+     skipped and the whitespace rules are what is left.
+
+   The line in these reasons is found as for JavaScript: the first splice of the result onto the original that
+   changes the meaning.
+
+Known limits:
+
+- HTML that leaves out optional end tags (`<li>` without `</li>`, `<p>` before the next block) is indented one level
+  deeper after each such element; ext/beautify counts only written end tags. The code itself is not changed.
+- CSS nesting (`&:hover { ... }` inside a rule) is refused: ext/beautify puts a space after that colon.
+- XML being typed with an unclosed element before an end tag is refused when ext/beautify would add a line break at
+  the end of its text.
+- jsdom has no constructed style sheets, so the page test skips the CSSOM check for the sample with `@import`; the
+  WebViews of the emulators (74 and 109) have them.
+
 ## Report and messages
 
 Every run sends `notifyEvent("beautifyReport", <json>)` before the result is applied or refused:
@@ -67,10 +144,10 @@ Every run sends `notifyEvent("beautifyReport", <json>)` before the result is app
 | Field | Values |
 | --- | --- |
 | `outcome` | `applied`, `unchanged`, `refused:<code>` |
-| `mode`, `language` | the mode id, `javascript` / `typescript` / `tsx` / `json` |
-| `length`, `templates`, `joinedOperators` | text length, template literals set aside, operator tokens joined |
+| `mode`, `language` | the mode id, `javascript` / `typescript` / `tsx` / `json` / `html` / `xml` / `css` |
+| `length`, `templates`, `kept`, `joinedOperators` | text length, template literals set aside (JavaScript, TypeScript), parts kept as written (HTML, XML, CSS), operator tokens joined |
 | `tokenCheck`, `syntaxCheck` | `passed`, `failed`, `skipped` (syntax only) or empty when not reached |
-| `syntaxParser`, `syntaxSkipReason` | `Function`, `TypeScript` or `JSON.parse`; why the syntax check was skipped |
+| `syntaxParser`, `syntaxSkipReason` | `Function`, `TypeScript`, `JSON.parse`, `DOMParser` or `CSSOM`; why the syntax check was skipped |
 | `formatMs`, `checkMs` | time in ext/beautify and in the checks |
 
 `AceCodeEditor` keeps it in the runtime event history as `beautify` (diagnostics `runtimeEventHistory`, one line of at
@@ -121,7 +198,11 @@ The checks add about a tenth; the spread between runs comes from the load of the
 - `node tools/ace-lsp/verify-ace-bridge.mjs --filter beautify`: the operators and template samples, every syntax sample
   of `app/src/androidTest/assets/beautify-samples` (template literals unchanged, still parses with node), refusals with
   the text, the cursor and the history kept (the natural `p36-03` sample and an ext/beautify replaced by faulty ones),
-  the languages, JSON and TypeScript, the long line safety mode and undo.
+  the languages, JSON and TypeScript, the long line safety mode and undo. For HTML, XML and CSS (P38) it formats every
+  `p38-*` sample with ext/beautify alone and with the plugin, judges both on five points (the same non-whitespace
+  characters, the kept parts as written, readable, a second run changes nothing, still parses) and writes the table and
+  both outputs to `build/reports/beautify-p38/report.md`; the plugin's results must pass all five, and the three
+  `p38-*-refused-*` samples must be refused with the text, the cursor and the history kept.
 - `AceBeautifyFailuresTest` (JVM): the message format.
 - `AceBeautifyDeviceTest` (device): the same samples in a real WebView through `beautifyCode()`, the refusals as the
   host receives them, and the 100 KB timing. Run it on an API 33 or later emulator and on an old WebView (API 24 or
@@ -130,7 +211,8 @@ The checks add about a tenth; the spread between runs comes from the load of the
 
 `beautify-samples/s*.js` are copies of the host's `tools/feedback-680/p33-samples` (19 files, `s13` with CRLF and mixed
 indentation; the directory is `-text` in `.gitattributes`), `l1-100k.js` is the 100 KB sample, and `p36-*.js` were
-written for this change.
+written for this change; `p38-*.html`, `.xml` and `.css` for HTML, XML and CSS (`h`, `x`, `c` numbers, `*-refused-*`
+for the samples that must be refused).
 
 ## Upgrading Ace
 
@@ -144,6 +226,9 @@ written for this change.
    `Beautify failed: TypeError: ...` and changes nothing; add the method to `createScratchSession`.
 3. Check the token types the scan relies on: `string.quasi.start`, `string.quasi.end`, and the XML tokens ending in
    `.xml` (`meta.tag.punctuation.tag-open.xml`, `meta.tag.punctuation.end-tag-open.xml`,
-   `meta.tag.punctuation.tag-close.xml`).
+   `meta.tag.punctuation.tag-close.xml`, and `*tag-name.xml` for the void elements of HTML), and that ext/beautify still
+   reads `blockTags` and `singletonTags` from its exports on every call. `mode-html.js`, `mode-xml.js` and `mode-css.js`
+   are upstream files like the others. The P38 test asserts that ext/beautify alone still changes `<pre>`, multi-line
+   XML text and CDATA; when that fails, upstream stopped touching them and those placeholders could go.
 4. Run `tools/ace-lsp/typecheck-ace-bridge.mjs` and `AceBeautifyDeviceTest` on an API 33 or later emulator and on an
    API 24 or 29 one.

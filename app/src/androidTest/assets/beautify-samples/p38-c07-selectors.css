@@ -1,0 +1,4 @@
+div p, div > p, div ~ p, div+p { margin: 0; }
+a:not(.x):hover, li:nth-child(2n + 1), a :focus { color: red; }
+.list > li:first-child::after { content: ""; }
+#main .item.active[data-state="on"] { outline: 1px dashed currentColor; }

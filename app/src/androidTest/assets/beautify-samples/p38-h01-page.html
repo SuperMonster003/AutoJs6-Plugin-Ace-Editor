@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoJs6 &amp; WebView</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { margin: 0; font-family: "Noto Sans", sans-serif; }
+.card > h2 { color: #333; }
+@media (max-width: 600px) {
+.card { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Title</h2>
+<p>Hello, <b>AutoJs6</b> user.</p>
+<ul>
+<li><a href="#a">First</a></li>
+<li><a href="#b">Second</a></li>
+</ul>
+</div>
+<!-- the script talks to the host -->
+<script>
+function send(name) {
+if (window.$autojs) {
+$autojs.invoke("toast", name);
+}
+}
+document.querySelector("a").addEventListener("click", function () { send("a"); });
+</script>
+</body>
+</html>

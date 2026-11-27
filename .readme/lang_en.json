@@ -10,7 +10,7 @@
   "features": [
     "Provides plugin ID `ace-editor`, engine `editor`, and variant `ace`, with discovery through `org.autojs.plugin.INFO` and `org.autojs.plugin.EDITOR`.",
     "Uses Editor API contract 7 and requires AutoJs6 build 5352 or later and Android API 24 or later.",
-    "Supports text editing, undo/redo, search and replace, regex and whole-word search, cursor and selection navigation, line operations, breakpoints, comment toggling, and code formatting (JavaScript, TypeScript and JSON).",
+    "Supports text editing, undo/redo, search and replace, regex and whole-word search, cursor and selection navigation, line operations, breakpoints, comment toggling, and code formatting (JavaScript, TypeScript, JSON, HTML, XML and CSS).",
     "The editor supports Edit > Folding > Unfold all / Fold all for every code block, including nested folds and read-only documents, while preserving text, selection and undo history.",
     "A long press on a line number (with a mouse, a right-click) opens the breakpoint menu of AutoJs6 to add a breakpoint, a conditional breakpoint or a logpoint, or to edit, enable/disable or remove an existing one; requires AutoJs6 6.8.1, on earlier versions a long press on a line number does nothing.",
     "Built on Ace 1.44.0; touch gestures such as tapping, selecting words by double tap or long press, dragging the cursor and selection handles, fling scrolling, pinch zoom and the drag magnifier come from the plugin's own mobile overlay.",
@@ -76,7 +76,7 @@
   ],
   "instruction_h3_features": "Main features",
   "instruction_features": [
-    "**Editing**: undo and redo, find and replace (with regular expressions and whole words), line operations, comment toggling, code formatting (JavaScript, TypeScript and JSON) and code folding.",
+    "**Editing**: undo and redo, find and replace (with regular expressions and whole words), line operations, comment toggling, code formatting (JavaScript, TypeScript, JSON, HTML, XML and CSS) and code folding.",
     "**Touch operations**: tap, double-tap or long press to select a word, drag the cursor and selection handles, fling scrolling and pinch zoom; the drag magnifier is off by default and can be turned on in the settings.",
     "**Code assistance**: built-in JavaScript / TypeScript language services and AutoJs6 type declarations provide completion, hover text, diagnostics and signature help; JSON files get syntax diagnostics.",
     "**Other languages**: Python and Lua provide offline completion, diagnostics and go to definition; Java and Kotlin provide completion, and Java also has single-file diagnostics.",

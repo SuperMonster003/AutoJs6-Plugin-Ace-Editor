@@ -52,7 +52,7 @@ AutoJs6 Ace Editor Plugin 将 Ace WebView 运行时, JavaScript bridge, 输入�
 
 - 提供插件 ID `ace-editor`, 引擎 `editor` 和变体 `ace`, 支持通过 `org.autojs.plugin.INFO` 与 `org.autojs.plugin.EDITOR` 发现.
 - 使用 Editor API 契约 7, 需要 AutoJs6 构建 5352 及以上和 Android API 24 及以上.
-- 支持文本编辑, 撤销/重做, 搜索替换, 正则与整词查找, 光标/选区导航, 行操作, 断点, 注释切换和代码格式化 (JavaScript, TypeScript 与 JSON).
+- 支持文本编辑, 撤销/重做, 搜索替换, 正则与整词查找, 光标/选区导航, 行操作, 断点, 注释切换和代码格式化 (JavaScript, TypeScript, JSON, HTML, XML 与 CSS).
 - 编辑器支持 "编辑 > 折叠 > 全部展开/全部折叠", 对整个文档的代码块生效, 支持嵌套折叠和只读文档, 保持文本, 选区及撤销历史不变.
 - 长按行号 (使用鼠标时右键点击行号) 打开 AutoJs6 的断点菜单, 可添加断点, 条件断点与日志点, 或编辑, 启用/停用与移除已有断点; 需要 AutoJs6 6.8.1, 更早的版本中长按行号不做任何操作.
 - 基于 Ace 1.44.0; 点击, 双击/长按选词, 拖动光标与选区手柄, 惯性滚动, 双指缩放和拖拽放大镜等触摸操作由插件自己的移动端覆盖层提供.
@@ -197,7 +197,7 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 * `修复` 删除文档末尾的行后, 最后一行的断点可能被错误添加或移除的问题
 * `修复` app.intentToShell 方法声明中的示例无法打开 AutoJs6 设置页面 (包名与类名已失效) 及 app.fileProviderAuthority 属性的类型使用旧包名的问题
 * `修复` 格式化代码会把 ??= 与 |= 等运算符拆开 (变成 ?? = 与 | =) 导致代码无法运行, 并改动模板字符串 (反引号字符串) 中各行缩进的问题; 格式化结果会改变代码或出现语法错误时, 现在保留原代码不变并提示原因 (显示提示需要 AutoJs6 6.8.1)
-* `修复` 对 Python, Lua 等文件格式化代码会清除缩进的问题: 格式化代码现在只处理 JavaScript, TypeScript 与 JSON 文件, 其他文件保持不变并提示不支持格式化 (显示提示需要 AutoJs6 6.8.1)
+* `修复` 对 Python, Lua 等文件格式化代码会清除缩进的问题: 格式化代码现在只处理 JavaScript, TypeScript, JSON, HTML, XML 与 CSS 文件, 其他文件保持不变并提示不支持格式化 (显示提示需要 AutoJs6 6.8.1)
 
 # v2.50.0
 

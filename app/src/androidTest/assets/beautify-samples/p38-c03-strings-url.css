@@ -1,0 +1,5 @@
+.logo { background: url( "images/logo  big.png" ) no-repeat center / contain; }
+.data { background-image: url(data:image/png;base64,iVBORw0KGgo=); }
+.quote::after { content: "  \"quoted\"  "; }
+.sel[data-x='a;b{c}'] { color: blue; }
+.font { font: italic bold 12px/30px Georgia, serif; }

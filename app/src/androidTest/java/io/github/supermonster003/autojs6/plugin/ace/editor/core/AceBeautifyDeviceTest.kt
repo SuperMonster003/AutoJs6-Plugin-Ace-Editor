@@ -28,6 +28,12 @@ import org.junit.runner.RunWith
  *   the history as they were; the host's onError gets "Beautify failed: <localized reason>" (see AceBeautifyFailures).
  * - The 100 KB sample is formatted with the checks and with ext/beautify alone (2.50.0), three times each, with the
  *   language service off so that its work in the page does not mix into the times.
+ * - AutoJs6 feedback-680 P38: every HTML, XML and CSS sample (p38-*) is formatted with the same non-whitespace
+ *   characters, the parts that must stay as written unchanged as this WebView reads them (beautify-kept-parts.js), at
+ *   least one indented line, the check passed and a second run that changes nothing, and the editor's mode as it was
+ *   (formatting picks the mode by extension and never sets one; the page should show these files as plain text, but a
+ *   race in applyDocumentAceMode, there since 2.50.0, can leave it in JavaScript: AutoJs6 feedback-680 Q222). The
+ *   three p38-*-refused-* samples are refused with the text, the cursor and the history kept and the localized reason.
  *
  * The page can be busy for many seconds on a loaded emulator (the language service builds its first program in the
  * page), so the page calls here wait up to [PAGE_TIMEOUT_S] seconds. Each case logs one line under the tag
@@ -189,6 +195,80 @@ class AceBeautifyDeviceTest {
         }
     }
 
+    @Test
+    fun everyMarkupSampleKeepsWhatMustStayAndFormatsOnce() {
+        val failures = mutableListOf<String>()
+        for (kind in MARKUP_KINDS) {
+            val names = sampleNames(".$kind").filter { it.startsWith("p38-") && !it.contains("-refused-") }
+            assertTrue("$kind: ${names.joinToString()}", names.size >= 6)
+            val host = RecordingHost()
+            open("", markupPath(kind), host).use { harness ->
+                val webView = webViewLabel(harness)
+                for (name in names) {
+                    setText(harness, sample(name))
+                    val before = text(harness)
+                    val modeBefore = modeId(harness)
+                    val keptBefore = keptParts(harness, kind)
+                    host.errors.clear()
+                    val report = beautify(harness, host)
+                    val after = text(harness)
+                    val keptAfter = keptParts(harness, kind)
+                    val again = beautify(harness, host)
+                    val problems = mutableListOf<String>()
+                    val outcome = report?.optString("outcome") ?: "no report"
+                    if (outcome != "applied") problems += "outcome $outcome"
+                    if (beautifyErrors(host).isNotEmpty()) problems += "errors ${beautifyErrors(host)}"
+                    if (after.replace(WHITESPACE, "") != before.replace(WHITESPACE, "")) problems += "non-whitespace characters changed"
+                    if (keptAfter.toString() != keptBefore.toString()) problems += "a part kept as written changed"
+                    if (after.lines().none { INDENTED.matches(it) }) problems += "no indented line"
+                    if (again?.optString("outcome") != "unchanged" || text(harness) != after) {
+                        problems += "a second run gave ${again?.optString("outcome")}"
+                    }
+                    val syntaxCheck = report?.optString("syntaxCheck").orEmpty()
+                    val importSkipped = kind == "css" && syntaxCheck == "skipped" && before.contains("@import")
+                    if (syntaxCheck != "passed" && !importSkipped) problems += "syntax check $syntaxCheck"
+                    val mode = modeId(harness)
+                    if (mode != modeBefore) problems += "the editor's mode changed from $modeBefore to $mode"
+                    val detail = "outcome=$outcome again=${again?.optString("outcome")} syntaxCheck=$syntaxCheck " +
+                        "parser=${report?.optString("syntaxParser")} kept=${report?.optInt("kept")} " +
+                        "parts=${keptBefore.length()} lines=${before.lines().size}->${after.lines().size} " +
+                        "formatMs=${report?.optInt("formatMs")} checkMs=${report?.optInt("checkMs")} " +
+                        "skip=${report?.optString("syntaxSkipReason")?.take(90)} mode=$mode webView=$webView"
+                    log(problems.isEmpty(), name, if (problems.isEmpty()) detail else "${problems.joinToString("; ")}; $detail")
+                    if (problems.isNotEmpty()) failures += "$name: ${problems.joinToString("; ")}"
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun aMarkupOrCssResultThatWouldChangeThePageKeepsTheTextTheCursorAndTheHistory() {
+        val failures = mutableListOf<String>()
+        for ((name, pageMessage) in REFUSED_MARKUP) {
+            val host = RecordingHost()
+            open(sample(name), markupPath(name.substringAfterLast('.')), host).use { harness ->
+                val before = text(harness)
+                val modeBefore = modeId(harness)
+                harness.evaluate("window.editor.clearSelection(), window.editor.moveCursorTo(0, 2), true", PAGE_TIMEOUT_S)
+                val undoDepth = undoDepth(harness)
+                val report = beautify(harness, host)
+                val message = waitForError(harness, host)
+                val expected = AceBeautifyFailures.localize(pageMessage) { code, argument ->
+                    AceBeautifyFailures.reasonOf(pluginContext, code, argument)
+                }
+                val cursor = harness.evaluateJson("window.editor.getCursorPosition()", PAGE_TIMEOUT_S)
+                val passed = text(harness) == before && cursor.getInt("row") == 0 && cursor.getInt("column") == 2 &&
+                    undoDepth(harness) == undoDepth && report?.optString("outcome") == "refused:code-changed" &&
+                    message == expected && modeId(harness) == modeBefore
+                log(passed, name, "outcome=${report?.optString("outcome")} message=${message?.replace('\n', '|')} " +
+                    "cursor=$cursor undo=$undoDepth/${undoDepth(harness)} mode=$modeBefore webView=${webViewLabel(harness)}")
+                if (!passed) failures += "$name: message=$message expected=$expected report=$report"
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
     private fun open(
         document: String,
         documentPath: String,
@@ -259,11 +339,23 @@ class AceBeautifyDeviceTest {
         PAGE_TIMEOUT_S,
     ) == "true"
 
+    private fun modeId(harness: AceDeviceTestHarness): String =
+        harness.evaluateString("window.editor.session.getMode().\$id", PAGE_TIMEOUT_S)
+
+    /** The parts of the editor's text that formatting must keep as written, read by this WebView (see the asset). */
+    private fun keptParts(harness: AceDeviceTestHarness, kind: String): JSONArray {
+        val script = InstrumentationRegistry.getInstrumentation().context.assets.open(KEPT_PARTS)
+            .bufferedReader().use { it.readText() }
+        return harness.evaluateArray("($script)(window.editor.getValue(), ${JSONObject.quote(kind)})", PAGE_TIMEOUT_S)
+    }
+
     private fun webViewLabel(harness: AceDeviceTestHarness): String =
         Regex("""Chrome/([0-9.]+)""").find(harness.evaluateString("navigator.userAgent", PAGE_TIMEOUT_S))?.groupValues?.get(1) ?: "?"
 
-    private fun sampleNames(): List<String> =
-        InstrumentationRegistry.getInstrumentation().context.assets.list(SAMPLES)!!.filter { it.endsWith(".js") }.sorted()
+    private fun sampleNames(extension: String = ".js"): List<String> =
+        InstrumentationRegistry.getInstrumentation().context.assets.list(SAMPLES)!!.filter { it.endsWith(extension) }.sorted()
+
+    private fun markupPath(kind: String): String = "/data/local/tmp/autojs6-device-test.$kind"
 
     private fun sample(name: String): String =
         InstrumentationRegistry.getInstrumentation().context.assets.open("$SAMPLES/$name").bufferedReader().use { it.readText() }
@@ -278,5 +370,20 @@ class AceBeautifyDeviceTest {
         const val SAMPLES = "beautify-samples"
         const val JS_PATH = "/data/local/tmp/autojs6-device-test.js"
         const val PAGE_TIMEOUT_S = 120L
+        const val KEPT_PARTS = "beautify-kept-parts.js"
+
+        val MARKUP_KINDS = listOf("html", "xml", "css")
+        val WHITESPACE = Regex("""\s+""")
+        val INDENTED = Regex("""^\s+\S.*""")
+
+        /** The page's message for each sample that must be refused (tools/ace-lsp/verify-ace-bridge.mjs checks the same). */
+        val REFUSED_MARKUP = mapOf(
+            "p38-c90-refused-nesting.css" to
+                "Beautify failed: [code-changed:3] the result would change the code at line 3 (whitespace added in CSS)",
+            "p38-h90-refused-inline-script.html" to
+                "Beautify failed: [code-changed:1] the result would change the code at line 1 (whitespace added in the page text)",
+            "p38-x90-refused-unclosed.xml" to
+                "Beautify failed: [code-changed:4] the result would change the code at line 4 (whitespace changed in the text)",
+        )
     }
 }

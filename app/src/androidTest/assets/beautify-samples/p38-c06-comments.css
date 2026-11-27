@@ -1,0 +1,12 @@
+/*
+ * Header comment
+ *     keeps its indentation
+ */
+.a {
+    color: red; /* trailing comment */
+    /* own line comment */
+    background: blue;
+}
+.b /* between selector and brace */ {
+    margin: 0;
+}

@@ -5,8 +5,10 @@
     // ace-builds (Roadmap-Ace-1.44.0.md X-2); this script runs it on a scratch session and checks the result before the
     // bridge puts it into the document:
     //
-    // 1. Only JavaScript, JSX, TypeScript, TSX and JSON are formatted. ext/beautify re-indents by braces, so it removes
-    //    the indentation of Python (which changes the program), Lua and plain text.
+    // 1. Only JavaScript, JSX, TypeScript, TSX, JSON, HTML, XML and CSS are formatted. ext/beautify re-indents by braces,
+    //    so it removes the indentation of Python (which changes the program), Lua and plain text. The editor shows
+    //    HTML, XML and CSS files as plain text; their modes are loaded for formatting only (feedback-680 P38, see
+    //    "Markup and CSS" below for what is kept and checked there).
     // 2. Template literals are kept verbatim. ext/beautify trims and re-indents every row it starts, which rewrites
     //    the content of a multi-line template (2.50.0 removed its leading indentation). Each template literal, from its
     //    opening to its closing backtick with every ${} inside, is replaced by a string placeholder before formatting
@@ -35,7 +37,18 @@
         "ace/mode/jsx": "javascript",
         "ace/mode/typescript": "typescript",
         "ace/mode/tsx": "tsx",
-        "ace/mode/json": "json"
+        "ace/mode/json": "json",
+        "ace/mode/html": "html",
+        "ace/mode/xml": "xml",
+        "ace/mode/css": "css"
+    };
+
+    // Documents that the editor shows as plain text but formats with a language mode (by file extension).
+    var MODES_BY_EXTENSION = {
+        ".html": "ace/mode/html",
+        ".htm": "ace/mode/html",
+        ".xml": "ace/mode/xml",
+        ".css": "ace/mode/css"
     };
 
     // Multi-character JavaScript punctuators, longest first, for joining split operator tokens and for the token check.
@@ -313,35 +326,48 @@
     // ---------------------------------------------------------------------------------------------------------------
     // Templates
 
-    function protectTemplates(text, templates) {
-        if (!templates.length) {
-            return { text: text, marker: "", originals: [] };
+    // Replaces each span { start, end, before, after } (sorted, not overlapping) by before + a unique word + after, so
+    // that ext/beautify formats the code around it and never sees its lines. Template literals become string
+    // placeholders ("..."), kept parts of HTML / XML / CSS placeholders that their tokenizers read the same way.
+    function protectSpans(text, spans, prefix) {
+        if (!spans.length) {
+            return { text: text, marker: "", placeholders: [], originals: [] };
         }
         var marker;
         do {
-            marker = "__autojs6_template_" + Math.floor(Math.random() * 0x7fffffff).toString(36) + "_";
+            marker = prefix + Math.floor(Math.random() * 0x7fffffff).toString(36) + "_";
         } while (text.indexOf(marker) >= 0);
         var parts = [];
+        var placeholders = [];
         var originals = [];
         var last = 0;
-        templates.forEach(function(span, index) {
-            parts.push(text.slice(last, span[0]));
-            parts.push("\"" + marker + index + "__\"");
-            originals.push(text.slice(span[0], span[1]));
-            last = span[1];
+        spans.forEach(function(span, index) {
+            var placeholder = (span.before || "") + marker + index + "__" + (span.after || "");
+            parts.push(text.slice(last, span.start));
+            parts.push(placeholder);
+            placeholders.push(placeholder);
+            originals.push(text.slice(span.start, span.end));
+            last = span.end;
         });
         parts.push(text.slice(last));
-        return { text: parts.join(""), marker: marker, originals: originals };
+        return { text: parts.join(""), marker: marker, placeholders: placeholders, originals: originals };
     }
 
-    function restoreTemplates(text, protectedText) {
+    function protectTemplates(text, templates) {
+        return protectSpans(text, templates.map(function(span) {
+            return { start: span[0], end: span[1], before: "\"", after: "\"" };
+        }), "__autojs6_template_");
+    }
+
+    // Puts the kept parts back; null when a placeholder is missing or appears twice.
+    function restoreSpans(text, protectedText) {
         if (!protectedText.originals.length) {
             return text;
         }
         var parts = [];
         var position = 0;
         for (var index = 0; index < protectedText.originals.length; index++) {
-            var placeholder = "\"" + protectedText.marker + index + "__\"";
+            var placeholder = protectedText.placeholders[index];
             var found = text.indexOf(placeholder, position);
             if (found < 0 || text.indexOf(placeholder, found + placeholder.length) >= 0) {
                 return null;
@@ -372,8 +398,8 @@
         return { code: code, argument: argument, reason: reason, line: line };
     }
 
-    // Returns null when `result` differs from `original` only by whitespace that cannot join or split a token.
-    function checkTokens(original, result, originalPositions, resultPositions) {
+    // Returns null when `result` has the non-whitespace characters of `original` in the same order.
+    function checkSameCharacters(original, result, originalPositions, resultPositions) {
         var count = Math.min(originalPositions.length, resultPositions.length);
         for (var k = 0; k < count; k++) {
             if (original.charAt(originalPositions[k]) !== result.charAt(resultPositions[k])) {
@@ -387,6 +413,16 @@
             return failure("code-changed", changedLine, "the result would change the code at line " + changedLine,
                 changedLine);
         }
+        return null;
+    }
+
+    // Returns null when `result` differs from `original` only by whitespace that cannot join or split a token.
+    function checkTokens(original, result, originalPositions, resultPositions) {
+        var sameCharacters = checkSameCharacters(original, result, originalPositions, resultPositions);
+        if (sameCharacters) {
+            return sameCharacters;
+        }
+        var count = originalPositions.length;
         var chars = [];
         for (var c = 0; c < count; c++) {
             chars.push(original.charAt(originalPositions[c]));
@@ -649,6 +685,986 @@
     }
 
     // ---------------------------------------------------------------------------------------------------------------
+    // Markup and CSS (feedback-680 P38)
+    //
+    // ext/beautify knows tags (ace/mode/html, xml) and CSS rules (ace/mode/css, <style>), but re-indents every row it
+    // starts. What it must not touch is set aside as placeholders before it runs:
+    //   HTML: <pre>, <textarea> and non-JavaScript <script> elements (whole), multi-line comments and attribute values,
+    //         template literals in scripts;
+    //   XML:  text with any non-whitespace character, CDATA sections, multi-line comments, processing instructions,
+    //         doctypes and attribute values, elements with xml:space="preserve" (whole);
+    //   CSS:  multi-line comments and strings.
+    // ext/beautify treats a self-closed void element ("<br/>") as one level too deep; its "/>" is given to it as two
+    // tokens. For XML it uses no HTML lists: no void elements, and block elements (a line break after the start tag
+    // and before the end tag) are those that only hold elements in this document.
+    // Checks: the same non-whitespace characters, then whitespace may only change where it means nothing
+    //   HTML: inside a tag next to "=" or before ">" / "/>", in scripts and styles (checked as JavaScript / CSS), and at
+    //         the edges of block elements, line breaks and elements of <head>; never inside text;
+    //   XML:  inside a tag likewise, and between two pieces of markup (whitespace-only text);
+    //   CSS:  next to { } ; , and comments, around the colon of a declaration, before !important, around ( ) : of an
+    //         at-rule and around the combinators > + ~ of a selector.
+    // Then the documents are compared: DOMParser (XML must parse; elements, attributes, comments, CDATA, processing
+    // instructions and text that is not only whitespace must match; HTML text compared without its whitespace), the
+    // JavaScript of each script with the Function constructor, and CSS through the CSSOM (selectors, conditions,
+    // declarations; constructed CSSStyleSheet, or a <style media="not all"> for CSS without @import).
+
+    var HTML_RAW_TEXT = { script: true, style: true, textarea: true, title: true };
+    var HTML_VOID = { area: true, base: true, br: true, col: true, command: true, embed: true, hr: true, img: true,
+        input: true, keygen: true, link: true, meta: true, param: true, source: true, track: true, wbr: true };
+    // Elements next to which whitespace collapses or is not rendered (block boxes, line breaks, document structure).
+    var HTML_BREAK_SAFE = {};
+    ("address article aside blockquote body br caption center col colgroup dd details dialog dir div dl dt fieldset " +
+        "figcaption figure footer form frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html legend li main menu nav " +
+        "noframes ol optgroup option p pre section summary table tbody td tfoot th thead tr ul base link meta title")
+        .split(" ").forEach(function(name) {
+            HTML_BREAK_SAFE[name] = true;
+        });
+    var JAVASCRIPT_TYPE = /^\s*(?:(?:text|application)\/(?:x-)?(?:java|ecma)script(?:1\.[0-5])?|text\/jscript|text\/livescript|module)?\s*$/i;
+    // At-rules whose block holds rules (the others hold declarations).
+    var CSS_RULE_BLOCKS = /^(?:media|supports|document|-moz-document|container|layer|scope|starting-style|(?:-[a-z]+-)?keyframes)$/i;
+
+    function isNameStart(ch) {
+        return (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || ch === "_" || ch === ":" || ch > "\u007f";
+    }
+
+    function hasLineBreak(text, start, end) {
+        for (var index = start; index < end; index++) {
+            var code = text.charCodeAt(index);
+            if (code === 10 || code === 13) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hasNonWhitespace(text, start, end) {
+        for (var index = start; index < end; index++) {
+            if (!isWhitespace(text.charAt(index))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function isMarkupStart(text, index) {
+        var next = text.charAt(index + 1);
+        return isNameStart(next) || next === "!" || next === "?" || (next === "/" && isNameStart(text.charAt(index + 2)));
+    }
+
+    function until(text, token, from) {
+        var found = text.indexOf(token, from);
+        return found < 0 ? text.length : found + token.length;
+    }
+
+    function doctypeEnd(text, from) {
+        var depth = 0;
+        for (var index = from; index < text.length; index++) {
+            var ch = text.charAt(index);
+            if (ch === "\"" || ch === "'") {
+                var close = text.indexOf(ch, index + 1);
+                index = close < 0 ? text.length : close;
+            } else if (ch === "[") {
+                depth++;
+            } else if (ch === "]") {
+                depth--;
+            } else if (ch === ">" && depth <= 0) {
+                return index + 1;
+            }
+        }
+        return text.length;
+    }
+
+    function lexTag(text, start) {
+        var length = text.length;
+        var index = start + 1;
+        var closing = text.charAt(index) === "/";
+        if (closing) {
+            index++;
+        }
+        var nameStart = index;
+        while (index < length && !isWhitespace(text.charAt(index)) && "/>".indexOf(text.charAt(index)) < 0) {
+            index++;
+        }
+        var tag = { type: "tag", start: start, end: length, name: text.slice(nameStart, index), closing: closing,
+            selfClosing: false, attributes: [] };
+        tag.lower = tag.name.toLowerCase();
+        while (index < length) {
+            var ch = text.charAt(index);
+            if (isWhitespace(ch)) {
+                index++;
+                continue;
+            }
+            if (ch === ">") {
+                index++;
+                break;
+            }
+            if (ch === "/" && text.charAt(index + 1) === ">") {
+                tag.selfClosing = true;
+                index += 2;
+                break;
+            }
+            if (ch === "<") {
+                break; // an unclosed tag ends where the next one starts
+            }
+            var nameEnd = index;
+            while (nameEnd < length && !isWhitespace(text.charAt(nameEnd)) && "=/><".indexOf(text.charAt(nameEnd)) < 0) {
+                nameEnd++;
+            }
+            if (nameEnd === index) {
+                index++; // a stray "=" or "/"
+                continue;
+            }
+            var attribute = { name: text.slice(index, nameEnd), valueStart: -1, valueEnd: -1, quote: "" };
+            var look = nameEnd;
+            while (look < length && isWhitespace(text.charAt(look))) {
+                look++;
+            }
+            index = nameEnd;
+            if (text.charAt(look) === "=") {
+                look++;
+                while (look < length && isWhitespace(text.charAt(look))) {
+                    look++;
+                }
+                var quote = text.charAt(look);
+                attribute.valueStart = look;
+                if (quote === "\"" || quote === "'") {
+                    var close = text.indexOf(quote, look + 1);
+                    attribute.quote = quote;
+                    attribute.valueEnd = close < 0 ? length : close + 1;
+                } else {
+                    while (look < length && !isWhitespace(text.charAt(look)) && text.charAt(look) !== ">") {
+                        look++;
+                    }
+                    attribute.valueEnd = look;
+                }
+                index = attribute.valueEnd;
+            }
+            tag.attributes.push(attribute);
+        }
+        tag.end = index;
+        return tag;
+    }
+
+    // A small HTML / XML lexer for the kept parts and the checks (it does not validate). Nodes: text, raw (the content
+    // of an HTML raw text element), comment, cdata, pi, doctype, tag { name, lower, closing, selfClosing, attributes }.
+    function lexMarkup(text, html) {
+        var nodes = [];
+        var length = text.length;
+        var index = 0;
+        var raw = "";
+        while (index < length) {
+            var end;
+            if (raw) {
+                var closeTag = new RegExp("</" + raw + "(?=[\\s/>]|$)", "ig");
+                closeTag.lastIndex = index;
+                var close = closeTag.exec(text);
+                end = close ? close.index : length;
+                if (end > index) {
+                    nodes.push({ type: "raw", start: index, end: end, name: raw });
+                }
+                index = end;
+                raw = "";
+                continue;
+            }
+            if (text.charAt(index) !== "<" || !isMarkupStart(text, index)) {
+                end = text.indexOf("<", index + 1);
+                while (end >= 0 && !isMarkupStart(text, end)) {
+                    end = text.indexOf("<", end + 1);
+                }
+                end = end < 0 ? length : end;
+                var previous = nodes[nodes.length - 1];
+                if (previous && previous.type === "text" && previous.end === index) {
+                    previous.end = end;
+                } else {
+                    nodes.push({ type: "text", start: index, end: end });
+                }
+                index = end;
+                continue;
+            }
+            if (text.substr(index, 4) === "<!--") {
+                nodes.push({ type: "comment", start: index, end: end = until(text, "-->", index + 4) });
+            } else if (text.substr(index, 9) === "<![CDATA[") {
+                nodes.push({ type: "cdata", start: index, end: end = until(text, "]]>", index + 9) });
+            } else if (text.substr(index, 2) === "<?") {
+                nodes.push({ type: "pi", start: index, end: end = until(text, html ? ">" : "?>", index + 2) });
+            } else if (text.substr(index, 2) === "<!") {
+                nodes.push({ type: "doctype", start: index, end: end = doctypeEnd(text, index + 2) });
+            } else {
+                var tag = lexTag(text, index);
+                nodes.push(tag);
+                end = Math.max(tag.end, index + 1);
+                if (html && !tag.closing && !tag.selfClosing && HTML_RAW_TEXT[tag.lower]) {
+                    raw = tag.lower;
+                }
+            }
+            index = end;
+        }
+        return nodes;
+    }
+
+    // Pairs start and end tags: node.parent (index of the enclosing start tag or -1) and, for start tags, node.match
+    // (index of the end tag or -1). In HTML void elements have no end tag and names are compared without case.
+    function structureMarkup(nodes, html) {
+        var stack = [];
+        nodes.forEach(function(node, index) {
+            node.parent = stack.length ? stack[stack.length - 1] : -1;
+            if (node.type !== "tag") {
+                return;
+            }
+            node.match = -1;
+            var name = html ? node.lower : node.name;
+            if (node.closing) {
+                for (var depth = stack.length - 1; depth >= 0; depth--) {
+                    var open = nodes[stack[depth]];
+                    if ((html ? open.lower : open.name) === name) {
+                        open.match = index;
+                        stack.length = depth;
+                        break;
+                    }
+                }
+                node.parent = stack.length ? stack[stack.length - 1] : -1;
+            } else if (!node.selfClosing && !(html && HTML_VOID[name])) {
+                stack.push(index);
+            }
+        });
+        return nodes;
+    }
+
+    function attributeValue(text, tag, name) {
+        for (var index = 0; tag && tag.attributes && index < tag.attributes.length; index++) {
+            var attribute = tag.attributes[index];
+            if (attribute.name.toLowerCase() === name) {
+                if (attribute.valueStart < 0) {
+                    return "";
+                }
+                var value = text.slice(attribute.valueStart, attribute.valueEnd);
+                return attribute.quote ? value.slice(1, value.charAt(value.length - 1) === attribute.quote ? -1 : value.length) : value;
+            }
+        }
+        return null;
+    }
+
+    // Whether a raw text node holds JavaScript (script) or CSS (style), which are formatted and checked as such.
+    function rawLanguage(text, nodes, node) {
+        if (node.type !== "raw") {
+            return "";
+        }
+        if (node.name === "style") {
+            return "css";
+        }
+        if (node.name === "script") {
+            var type = attributeValue(text, nodes[node.parent], "type");
+            return type === null || JAVASCRIPT_TYPE.test(type) ? "javascript" : "";
+        }
+        return "";
+    }
+
+    // Sorts the spans and drops those inside (or overlapping) an earlier one.
+    function outermostSpans(spans) {
+        spans.sort(function(a, b) {
+            return a.start - b.start || b.end - a.end;
+        });
+        var result = [];
+        var end = -1;
+        spans.forEach(function(span) {
+            if (span.end > span.start && span.start >= end) {
+                result.push(span);
+                end = span.end;
+            }
+        });
+        return result;
+    }
+
+    function markupKeptSpans(text, nodes, html) {
+        var spans = [];
+        function keep(start, end, before, after) {
+            spans.push({ start: start, end: end, before: before || "", after: after || "" });
+        }
+        nodes.forEach(function(node) {
+            var multiLine = hasLineBreak(text, node.start, node.end);
+            if (node.type === "comment") {
+                if (multiLine) {
+                    keep(node.start, node.end, "<!--", "-->");
+                }
+            } else if (node.type === "cdata") {
+                keep(node.start, node.end);
+            } else if (node.type === "pi" || node.type === "doctype") {
+                if (multiLine) {
+                    keep(node.start, node.end);
+                }
+            } else if (node.type === "text") {
+                if (!html && hasNonWhitespace(text, node.start, node.end)) {
+                    keep(node.start, node.end);
+                }
+            } else if (node.type === "tag" && !node.closing) {
+                node.attributes.forEach(function(attribute) {
+                    if (attribute.quote && hasLineBreak(text, attribute.valueStart, attribute.valueEnd)) {
+                        keep(attribute.valueStart, attribute.valueEnd, attribute.quote, attribute.quote);
+                    }
+                });
+                var whole = html ?
+                    node.lower === "pre" || node.lower === "textarea" ||
+                    (node.lower === "script" && !JAVASCRIPT_TYPE.test(attributeValue(text, node, "type") || "")) :
+                    attributeValue(text, node, "xml:space") === "preserve";
+                if (whole && !node.selfClosing && node.match >= 0) {
+                    keep(node.start, nodes[node.match].end);
+                }
+            }
+        });
+        return spans;
+    }
+
+    function cssStringEnd(text, start, limit) {
+        var quote = text.charAt(start);
+        for (var index = start + 1; index < limit; index++) {
+            var ch = text.charAt(index);
+            if (ch === "\\") {
+                index++;
+            } else if (ch === quote) {
+                return index + 1;
+            } else if (ch === "\n") {
+                return index; // an unescaped line break ends a bad string
+            }
+        }
+        return limit;
+    }
+
+    function cssCommentEnd(text, start, limit) {
+        var close = text.indexOf("*/", start + 2);
+        return close < 0 || close + 2 > limit ? limit : close + 2;
+    }
+
+    function cssKeptSpans(text) {
+        var spans = [];
+        for (var index = 0; index < text.length; index++) {
+            var ch = text.charAt(index);
+            var end = -1;
+            if (ch === "/" && text.charAt(index + 1) === "*") {
+                end = cssCommentEnd(text, index, text.length);
+            } else if (ch === "\"" || ch === "'") {
+                end = cssStringEnd(text, index, text.length);
+            }
+            if (end >= 0) {
+                if (hasLineBreak(text, index, end)) {
+                    spans.push({ start: index, end: end, before: ch === "/" ? "/*" : ch, after: ch === "/" ? "*/" : ch });
+                }
+                index = end - 1;
+            }
+        }
+        return spans;
+    }
+
+    // The names of the XML elements that only hold elements here (ext/beautify breaks lines inside them).
+    function xmlBlockNames(text, nodes) {
+        var names = {};
+        nodes.forEach(function(node) {
+            if (node.parent < 0) {
+                return;
+            }
+            var name = nodes[node.parent].name;
+            var entry = names[name] || (names[name] = { elements: false, text: false });
+            if (node.type === "tag" && !node.closing) {
+                entry.elements = true;
+                if (attributeValue(text, node, "xml:space") === "preserve") {
+                    var own = names[node.name] || (names[node.name] = { elements: false, text: false });
+                    own.text = true;
+                }
+            } else if (node.type === "cdata" || (node.type === "text" && hasNonWhitespace(text, node.start, node.end))) {
+                entry.text = true;
+            }
+        });
+        return Object.keys(names).filter(function(name) {
+            return names[name].elements && !names[name].text;
+        });
+    }
+
+    // ext/beautify does not count "<" of a void element but counts its "/>" as the end of one; "/" and ">" apart keep
+    // the depth and the original spacing ("<br/>" stays, "<img src=a />" too).
+    function splitSelfClosedVoids(tokens, state, voids) {
+        var result = [];
+        tokens.forEach(function(token) {
+            var type = String(token.type || "");
+            if (/tag-name\.xml$/.test(type)) {
+                state.tag = String(token.value);
+            }
+            if (token.value === "/>" && /tag-close\.xml$/.test(type) && voids.indexOf(state.tag) >= 0) {
+                result.push({ type: "meta.tag.punctuation.self-close.autojs6", value: "/" });
+                result.push({ type: "meta.tag.punctuation.tag-close.xml", value: ">" });
+            } else {
+                result.push({ type: token.type, value: token.value });
+            }
+        });
+        return result;
+    }
+
+    function ownersOf(length, nodes) {
+        var owners = new Array(length);
+        nodes.forEach(function(node, index) {
+            for (var offset = node.start; offset < node.end && offset < length; offset++) {
+                owners[offset] = index;
+            }
+        });
+        return owners;
+    }
+
+    // 1 for the characters of quoted attribute values, 2 for unquoted ones.
+    function attributeValueMap(length, nodes) {
+        var values = new Array(length);
+        nodes.forEach(function(node) {
+            if (node.type !== "tag") {
+                return;
+            }
+            node.attributes.forEach(function(attribute) {
+                for (var offset = attribute.valueStart; attribute.valueStart >= 0 && offset < attribute.valueEnd; offset++) {
+                    values[offset] = attribute.quote ? 1 : 2;
+                }
+            });
+        });
+        return values;
+    }
+
+    function tagGapAllowed(original, a, b, removed, values) {
+        if (values[a] && values[b]) {
+            return false; // inside a value
+        }
+        var left = original.charAt(a);
+        var right = original.charAt(b);
+        if (left === "=" || right === "=") {
+            return true;
+        }
+        if (right === ">" || (right === "/" && original.charAt(b + 1) === ">")) {
+            // "src=a />" -> "src=a/>" would make the value "a/"
+            return !(removed && right === "/" && values[a] === 2);
+        }
+        return false;
+    }
+
+    function inHtmlHead(nodes, node) {
+        for (var parent = node.parent; parent >= 0; parent = nodes[parent].parent) {
+            if (nodes[parent].lower === "head") {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function htmlBreakSafe(nodes, node) {
+        return node.type === "doctype" || (node.type === "tag" && (!!HTML_BREAK_SAFE[node.lower] || inHtmlHead(nodes, node)));
+    }
+
+    function isXmlMarkup(node) {
+        return node.type === "tag" || node.type === "comment" || node.type === "pi" || node.type === "doctype";
+    }
+
+    function isXmlText(node) {
+        return node.type === "text" || node.type === "cdata";
+    }
+
+    // The whitespace rules of HTML / XML outside scripts and styles (see above); null or a failure. In XML the
+    // whitespace next to text or CDATA belongs to the text and must stay as it is (a line break added before an end
+    // tag would join it; DOMParser cannot tell when the document does not parse).
+    function checkMarkupGaps(original, result, originalPositions, resultPositions, nodes, html) {
+        var owners = ownersOf(original.length, nodes);
+        var values = attributeValueMap(original.length, nodes);
+        var languages = nodes.map(function(node) {
+            return rawLanguage(original, nodes, node);
+        });
+        for (var k = 0; k + 1 < originalPositions.length; k++) {
+            var a = originalPositions[k];
+            var b = originalPositions[k + 1];
+            var leftIndex = owners[a];
+            var rightIndex = owners[b];
+            var left = nodes[leftIndex];
+            var right = nodes[rightIndex];
+            var removed = b - a > 1;
+            var resultGap = resultPositions[k + 1] - resultPositions[k] > 1;
+            if (!html && (isXmlText(left) || isXmlText(right)) &&
+                original.slice(a + 1, b) !== result.slice(resultPositions[k] + 1, resultPositions[k + 1])) {
+                var textLine = lineOf(original, b);
+                return failure("code-changed", textLine, "the result would change the code at line " + textLine +
+                    " (whitespace changed in the text)", textLine);
+            }
+            if (removed === resultGap) {
+                continue;
+            }
+            var allowed;
+            if (leftIndex === rightIndex) {
+                allowed = left.type === "tag" ? tagGapAllowed(original, a, b, removed, values) : !!languages[leftIndex];
+            } else if (languages[leftIndex] || languages[rightIndex]) {
+                allowed = true; // the edges of a script or a style
+            } else if (html) {
+                allowed = htmlBreakSafe(nodes, left) || htmlBreakSafe(nodes, right);
+            } else {
+                allowed = isXmlMarkup(left) && isXmlMarkup(right);
+            }
+            if (!allowed) {
+                var line = lineOf(original, b);
+                return failure("code-changed", line, "the result would change the code at line " + line + " (whitespace " +
+                    (removed ? "removed" : "added") + (left.type === "tag" && leftIndex === rightIndex ? " in a tag" :
+                        " in " + (html ? "the page text" : "the text")) + ")", line);
+            }
+        }
+        return null;
+    }
+
+    // Characters next to which CSS whitespace may change (see above), for original[from, to).
+    function cssGapMap(text, from, to) {
+        var safe = {};
+        var blocks = [];
+        var prelude = "";
+        var declarationStart = true;
+        var declarationName = "";
+        for (var index = from; index < to; index++) {
+            var ch = text.charAt(index);
+            var end = -1;
+            if (ch === "/" && text.charAt(index + 1) === "*") {
+                end = cssCommentEnd(text, index, to);
+                for (var c = index; c < end; c++) {
+                    safe[c] = true;
+                }
+            } else if (ch === "\"" || ch === "'") {
+                end = cssStringEnd(text, index, to);
+            }
+            if (end >= 0) {
+                index = end - 1;
+                declarationStart = false;
+                continue;
+            }
+            var inDeclarations = blocks.length > 0 && blocks[blocks.length - 1];
+            if (ch === "{" || ch === "}" || ch === ";" || ch === ",") {
+                safe[index] = true;
+                if (ch === "{") {
+                    blocks.push(prelude ? !CSS_RULE_BLOCKS.test(prelude) : true);
+                } else if (ch === "}") {
+                    blocks.pop();
+                }
+                prelude = "";
+                declarationStart = true;
+                declarationName = "";
+                continue;
+            }
+            if (isWhitespace(ch)) {
+                continue;
+            }
+            if (ch === "@" && !prelude) {
+                var name = /^@([-\w]+)/.exec(text.slice(index, Math.min(to, index + 40)));
+                prelude = name ? name[1] : "?";
+            }
+            if (prelude) {
+                if (ch === "(" || ch === ")" || ch === ":") {
+                    safe[index] = true;
+                }
+            } else if (inDeclarations) {
+                if (declarationStart && ch === ":" && /^-*[A-Za-z_][-\w]*$/.test(declarationName)) {
+                    safe[index] = true; // the colon of "name: value"
+                } else if (ch === "!") {
+                    safe[index] = true;
+                }
+                if (declarationStart && ch !== ":") {
+                    declarationName += ch;
+                } else {
+                    declarationStart = false;
+                }
+            } else if (ch === ">" || ch === "+" || ch === "~") {
+                safe[index] = true;
+            }
+        }
+        return safe;
+    }
+
+    function checkCssGaps(original, originalPositions, resultPositions, from, to) {
+        var safe = cssGapMap(original, from, to);
+        for (var k = 0; k + 1 < originalPositions.length; k++) {
+            var a = originalPositions[k];
+            var b = originalPositions[k + 1];
+            if (a < from || b >= to) {
+                continue;
+            }
+            var removed = b - a > 1;
+            if (removed === resultPositions[k + 1] - resultPositions[k] > 1 || safe[a] || safe[b]) {
+                continue;
+            }
+            var line = lineOf(original, b);
+            return failure("code-changed", line, "the result would change the code at line " + line + " (whitespace " +
+                (removed ? "removed" : "added") + " in CSS)", line);
+        }
+        return null;
+    }
+
+    // The positions of the non-whitespace characters k with from <= positions[k] < to: [first k, end k).
+    function positionRange(positions, from, to) {
+        function firstAtOrAfter(offset) {
+            var low = 0;
+            var high = positions.length;
+            while (low < high) {
+                var middle = (low + high) >> 1;
+                if (positions[middle] < offset) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            return low;
+        }
+        return [firstAtOrAfter(from), firstAtOrAfter(to)];
+    }
+
+    function normalizeCss(value, selector) {
+        var tight = selector ? ">+~,()" : ",()/:";
+        var out = "";
+        var space = false;
+        value = String(value || "");
+        for (var index = 0; index < value.length; index++) {
+            var ch = value.charAt(index);
+            if (isWhitespace(ch)) {
+                space = true;
+                continue;
+            }
+            if (space && out && tight.indexOf(ch) < 0 && tight.indexOf(out.charAt(out.length - 1)) < 0) {
+                out += " ";
+            }
+            space = false;
+            if (ch === "\"" || ch === "'") {
+                var end = cssStringEnd(value, index, value.length);
+                out += value.slice(index, end);
+                index = end - 1;
+            } else {
+                out += ch;
+            }
+        }
+        return out;
+    }
+
+    function cssRuleKey(rule) {
+        var parts = [String(rule.type)];
+        if (rule.selectorText != null) {
+            parts.push("S" + normalizeCss(rule.selectorText, true));
+        }
+        if (rule.media && rule.media.mediaText != null) {
+            parts.push("M" + normalizeCss(rule.media.mediaText, false));
+        }
+        if (rule.conditionText != null) {
+            parts.push("C" + normalizeCss(rule.conditionText, false));
+        }
+        if (rule.name != null) {
+            parts.push("N" + rule.name);
+        }
+        if (rule.keyText != null) {
+            parts.push("K" + normalizeCss(rule.keyText, false));
+        }
+        if (rule.href != null) {
+            parts.push("H" + rule.href);
+        }
+        if (rule.style) {
+            var declarations = [];
+            for (var index = 0; index < rule.style.length; index++) {
+                var property = rule.style[index];
+                declarations.push(property + ":" + normalizeCss(rule.style.getPropertyValue(property), false) +
+                    (rule.style.getPropertyPriority(property) ? "!" : ""));
+            }
+            parts.push("D" + declarations.join(";"));
+        }
+        if (rule.cssRules) {
+            parts.push("[" + Array.prototype.map.call(rule.cssRules, cssRuleKey).join("|") + "]");
+        }
+        if (parts.length === 1) {
+            parts.push("X" + normalizeCss(rule.cssText, false));
+        }
+        return parts.join("\u0001");
+    }
+
+    // The CSSOM of a style sheet as one string, or { unavailable } when the WebView cannot build one.
+    function cssKey(text) {
+        function keyOf(rules) {
+            return { key: Array.prototype.map.call(rules, cssRuleKey).join("\u0002") };
+        }
+        var Sheet = global.CSSStyleSheet;
+        if (typeof Sheet === "function") {
+            try {
+                var sheet = new Sheet();
+                if (typeof sheet.replaceSync === "function") {
+                    sheet.replaceSync(text); // @import rules are ignored, never fetched
+                    return keyOf(sheet.cssRules);
+                }
+            } catch (ignore) {
+                // Use a <style> element.
+            }
+        }
+        var doc = global.document;
+        if (/@import/i.test(text)) {
+            return { unavailable: "no constructable style sheets, and a <style> element would fetch @import" };
+        }
+        if (!doc || !doc.head || typeof doc.createElement !== "function") {
+            return { unavailable: "no document to parse CSS" };
+        }
+        var style = doc.createElement("style");
+        style.setAttribute("media", "not all");
+        style.textContent = text;
+        doc.head.appendChild(style);
+        try {
+            return style.sheet && style.sheet.cssRules ? keyOf(style.sheet.cssRules) : { unavailable: "no CSSOM" };
+        } finally {
+            doc.head.removeChild(style);
+        }
+    }
+
+    // The document as DOMParser reads it, as one string; { error } when XML does not parse.
+    function markupKey(text, html) {
+        if (typeof global.DOMParser !== "function") {
+            return { unavailable: "DOMParser is not available" };
+        }
+        var doc;
+        try {
+            doc = new global.DOMParser().parseFromString(text, html ? "text/html" : "application/xml");
+        } catch (error) {
+            return { error: errorText(error) };
+        }
+        if (!html) {
+            var errors = doc.getElementsByTagName("parsererror");
+            if (errors.length) {
+                return { error: String(errors[0].textContent || "parser error").replace(/\s+/g, " ") };
+            }
+        }
+        var parts = [];
+        function walk(node, exact) {
+            var children = node.childNodes;
+            for (var index = 0; index < children.length; index++) {
+                var child = children[index];
+                switch (child.nodeType) {
+                    case 1: {
+                        var name = child.nodeName;
+                        var lower = name.toLowerCase();
+                        var attributes = [];
+                        for (var a = 0; a < child.attributes.length; a++) {
+                            attributes.push(child.attributes[a].name + "=" + JSON.stringify(child.attributes[a].value));
+                        }
+                        parts.push("<" + name + " " + attributes.join(" "));
+                        if (html && (lower === "script" || lower === "style")) {
+                            parts.push(lower); // checked as JavaScript / CSS
+                        } else {
+                            walk(child, exact || (html && (lower === "pre" || lower === "textarea")));
+                        }
+                        parts.push(">");
+                        break;
+                    }
+                    case 3: {
+                        var data = child.data;
+                        if (exact) {
+                            parts.push("T" + data);
+                        } else if (html) {
+                            data = data.replace(/\s+/g, " ").replace(/^ | $/g, "");
+                            if (data) {
+                                parts.push("T" + data);
+                            }
+                        } else if (/\S/.test(data)) {
+                            parts.push("T" + data);
+                        }
+                        break;
+                    }
+                    case 4:
+                        parts.push("C" + child.data);
+                        break;
+                    case 7:
+                        parts.push("P" + child.target + " " + child.data);
+                        break;
+                    case 8:
+                        parts.push("M" + child.data);
+                        break;
+                    case 10:
+                        parts.push("D" + child.name + " " + child.publicId + " " + child.systemId);
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
+        walk(doc, false);
+        return { key: parts.join("\u0001") };
+    }
+
+    function identity(text) {
+        return text;
+    }
+
+    // The line of the original where the formatted text starts to differ in meaning (0 when not found).
+    function changedLine(original, result, differs) {
+        return findBrokenLine(original, result, nonWhitespacePositions(original), nonWhitespacePositions(result),
+            function(text) {
+                return differs(text) ? {} : null;
+            }, identity);
+    }
+
+    // Formats HTML, XML or CSS; { ok, text, changed } or { ok: false, failure }.
+    function formatMarkup(original, language, scanSession, mode, modeId, tabString, extension, report) {
+        var html = language === "html";
+        var css = language === "css";
+        var nodes = css ? [] : structureMarkup(lexMarkup(original, html), html);
+        var spans = css ? cssKeptSpans(original) : markupKeptSpans(original, nodes, html);
+        var scripts = [];
+        if (html) {
+            nodes.forEach(function(node) {
+                if (rawLanguage(original, nodes, node) === "javascript") {
+                    scripts.push(node);
+                }
+            });
+            scanSpans(scanSession, original).templates.forEach(function(template) {
+                var inScript = scripts.some(function(script) {
+                    return template[0] >= script.start && template[1] <= script.end;
+                });
+                if (inScript) {
+                    spans.push({ start: template[0], end: template[1], before: "\"", after: "\"" });
+                }
+            });
+        }
+        spans = outermostSpans(spans);
+        report.kept = spans.length;
+        var protectedText = protectSpans(original, spans, "__autojs6_kept_");
+
+        var counter = { joined: 0 };
+        var state = { tag: "" };
+        var voids = (extension.singletonTags || []).slice();
+        var scratch = createScratchSession(protectedText.text, mode, modeId, tabString, html ? function(tokens) {
+            return joinOperatorTokens(splitSelfClosedVoids(tokens, state, voids), counter);
+        } : null);
+        var blockTags = extension.blockTags;
+        var singletonTags = extension.singletonTags;
+        if (language === "xml") {
+            extension.blockTags = xmlBlockNames(original, nodes);
+            extension.singletonTags = [];
+        }
+        var formatStarted = now();
+        try {
+            extension.beautify(scratch);
+        } finally {
+            extension.blockTags = blockTags;
+            extension.singletonTags = singletonTags;
+        }
+        report.formatMs = Math.round(now() - formatStarted);
+        report.joinedOperators = counter.joined;
+        var formatted = restoreSpans(scratch.getValue(), protectedText);
+        if (formatted === null) {
+            return { ok: false, failure: failure("engine-error", "", "a part kept as written was lost while formatting", 0) };
+        }
+
+        var originalPositions = nonWhitespacePositions(original);
+        var resultPositions = nonWhitespacePositions(formatted);
+        var tokenFailure = checkSameCharacters(original, formatted, originalPositions, resultPositions) ||
+            (css ? checkCssGaps(original, originalPositions, resultPositions, 0, original.length) :
+                checkMarkupGaps(original, formatted, originalPositions, resultPositions, nodes, html));
+        nodes.forEach(function(node) {
+            var raw = !tokenFailure && rawLanguage(original, nodes, node);
+            if (raw) {
+                var range = positionRange(originalPositions, node.start, node.end);
+                tokenFailure = raw === "javascript" ?
+                    checkTokens(original, formatted, originalPositions.slice(range[0], range[1]),
+                        resultPositions.slice(range[0], range[1])) :
+                    checkCssGaps(original, originalPositions, resultPositions, node.start, node.end);
+            }
+        });
+        if (tokenFailure) {
+            report.tokenCheck = "failed";
+            return { ok: false, failure: tokenFailure };
+        }
+        report.tokenCheck = "passed";
+
+        var semanticFailure = css ? checkCssMeaning(original, formatted, report) :
+            checkMarkupMeaning(original, formatted, originalPositions, resultPositions, nodes, html, report);
+        if (semanticFailure) {
+            return { ok: false, failure: semanticFailure };
+        }
+        return { ok: true, text: formatted, changed: formatted !== original };
+    }
+
+    function checkCssMeaning(original, formatted, report) {
+        report.syntaxParser = "CSSOM";
+        var before = cssKey(original);
+        if (before.unavailable) {
+            report.syntaxCheck = "skipped";
+            report.syntaxSkipReason = before.unavailable;
+            return null;
+        }
+        if (cssKey(formatted).key === before.key) {
+            report.syntaxCheck = "passed";
+            return null;
+        }
+        report.syntaxCheck = "failed";
+        var line = changedLine(original, formatted, function(text) {
+            return cssKey(text).key !== before.key;
+        });
+        return failure("code-changed", line ? line : "", "the result would change the CSS" + (line ? " at line " + line : ""), line);
+    }
+
+    function checkMarkupMeaning(original, formatted, originalPositions, resultPositions, nodes, html, report) {
+        report.syntaxParser = "DOMParser";
+        var before = markupKey(original, html);
+        if (before.unavailable || before.error) {
+            report.syntaxCheck = "skipped";
+            report.syntaxSkipReason = before.unavailable || "the original does not parse with DOMParser: " +
+                String(before.error).slice(0, 200);
+        } else {
+            var after = markupKey(formatted, html);
+            if (after.error || after.key !== before.key) {
+                report.syntaxCheck = "failed";
+                var line = changedLine(original, formatted, function(text) {
+                    var key = markupKey(text, html);
+                    return !!key.error || key.key !== before.key;
+                });
+                if (after.error) {
+                    return failure("output-invalid", line, "the result would have a syntax error" + (line ? " at line " + line : "") +
+                        " (" + String(after.error).slice(0, 200) + ")", line);
+                }
+                return failure("code-changed", line ? line : "", "the result would change the " + (html ? "page" : "document") +
+                    (line ? " at line " + line : ""), line);
+            }
+            report.syntaxCheck = "passed";
+        }
+        if (!html) {
+            return null;
+        }
+        // Scripts and styles: the same raw nodes in the same order (the characters and tags did not change).
+        var resultNodes = structureMarkup(lexMarkup(formatted, true), true);
+        var originalRaws = nodes.filter(function(node) {
+            return !!rawLanguage(original, nodes, node);
+        });
+        var resultRaws = resultNodes.filter(function(node) {
+            return !!rawLanguage(formatted, resultNodes, node);
+        });
+        if (originalRaws.length !== resultRaws.length) {
+            var lost = lineOf(original, (originalRaws[resultRaws.length] || originalRaws[0] || { start: 0 }).start);
+            return failure("code-changed", lost, "the result would change the code at line " + lost, lost);
+        }
+        for (var index = 0; index < originalRaws.length; index++) {
+            var node = originalRaws[index];
+            var source = original.slice(node.start, node.end);
+            var output = formatted.slice(resultRaws[index].start, resultRaws[index].end);
+            var base = lineOf(original, node.start) - 1;
+            if (rawLanguage(original, nodes, node) === "javascript") {
+                var parser = createParser("javascript", "");
+                if (!parser.parse(source) && parser.parse(output)) {
+                    var error = parser.parse(output);
+                    var inner = findBrokenLine(source, output, nonWhitespacePositions(source),
+                        nonWhitespacePositions(output), parser.parse, identity);
+                    var scriptLine = inner ? base + inner : lineOf(original, node.start);
+                    report.syntaxCheck = "failed";
+                    return failure("output-invalid", scriptLine, "the result would have a syntax error at line " + scriptLine +
+                        " (" + String(error.message).slice(0, 200) + ")", scriptLine);
+                }
+            } else {
+                var sheet = cssKey(source);
+                if (!sheet.unavailable && cssKey(output).key !== sheet.key) {
+                    var styleInner = changedLine(source, output, function(text) {
+                        return cssKey(text).key !== sheet.key;
+                    });
+                    var styleLine = styleInner ? base + styleInner : lineOf(original, node.start);
+                    report.syntaxCheck = "failed";
+                    return failure("code-changed", styleLine, "the result would change the CSS at line " + styleLine, styleLine);
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
     // Mode
 
     // The mode the session's tokenizer uses ($modeId changes as soon as setMode starts loading a mode, $mode later).
@@ -692,6 +1708,9 @@
         options = options || {};
         var started = now();
         var modeId = String(options.modeId || activeModeId(session));
+        if (!SUPPORTED_MODES[modeId] && (!modeId || modeId === "ace/mode/text")) {
+            modeId = MODES_BY_EXTENSION[documentLabel(options.documentPath).toLowerCase()] || modeId;
+        }
         var language = SUPPORTED_MODES[modeId] || "";
         var report = {
             outcome: "",
@@ -699,6 +1718,7 @@
             language: language,
             length: 0,
             templates: 0,
+            kept: 0,
             joinedOperators: 0,
             tokenCheck: "",
             syntaxCheck: "",
@@ -732,6 +1752,9 @@
         // The open session's tokens are already there unless it shows another mode (long-line safety mode).
         var scanSession = activeModeId(session) === modeId ? session :
             createScratchSession(original, mode, modeId, tabString, null);
+        if (language === "html" || language === "xml" || language === "css") {
+            return done(formatMarkup(original, language, scanSession, mode, modeId, tabString, beautifyExtension, report));
+        }
         var spans = scanSpans(scanSession, original);
         report.templates = spans.templates.length;
         var protectedText = protectTemplates(original, spans.templates);
@@ -744,7 +1767,7 @@
         beautifyExtension.beautify(scratch);
         report.formatMs = Math.round(now() - formatStarted);
         report.joinedOperators = counter.joined;
-        var formatted = restoreTemplates(scratch.getValue(), protectedText);
+        var formatted = restoreSpans(scratch.getValue(), protectedText);
         if (formatted === null) {
             return done({
                 ok: false,

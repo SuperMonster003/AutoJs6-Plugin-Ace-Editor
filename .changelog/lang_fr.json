@@ -18,7 +18,7 @@
         "Après la suppression de lignes à la fin du document, un point d'arrêt pouvait être ajouté ou retiré à tort sur la dernière ligne",
         "L'exemple de la déclaration de app.intentToShell n'ouvrait pas la page des paramètres d'AutoJs6 (noms de paquet et de classe obsolètes), et le type de app.fileProviderAuthority utilisait l'ancien nom de paquet",
         "Formater le code séparait des opérateurs comme ??= et |= (en ?? = et | =), ce qui empêchait le code de s'exécuter, et modifiait l'indentation des lignes à l'intérieur des littéraux de gabarit (chaînes entre accents graves); lorsque le résultat modifierait le code ou contiendrait une erreur de syntaxe, le code est désormais conservé tel quel et la raison est affichée (l'affichage nécessite AutoJs6 6.8.1)",
-        "Formater le code supprimait l'indentation des fichiers Python, Lua et autres: Formater le code ne traite désormais que les fichiers JavaScript, TypeScript et JSON et laisse les autres fichiers inchangés en indiquant qu'ils ne peuvent pas être formatés (l'affichage nécessite AutoJs6 6.8.1)"
+        "Formater le code supprimait l'indentation des fichiers Python, Lua et autres: Formater le code ne traite désormais que les fichiers JavaScript, TypeScript, JSON, HTML, XML et CSS et laisse les autres fichiers inchangés en indiquant qu'ils ne peuvent pas être formatés (l'affichage nécessite AutoJs6 6.8.1)"
       ]
     },
     "v2.50.0": {

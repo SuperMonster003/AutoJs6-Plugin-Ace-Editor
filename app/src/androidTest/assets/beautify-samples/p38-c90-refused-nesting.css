@@ -1,0 +1,4 @@
+.card {
+color: #333;
+&:hover { color: #06c; }
+}

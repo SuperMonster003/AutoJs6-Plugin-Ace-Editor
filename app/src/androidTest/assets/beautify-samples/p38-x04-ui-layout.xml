@@ -1,0 +1,12 @@
+<vertical padding="16">
+<text id="title" text="AutoJs6" textSize="20sp" textColor="#333333"/>
+<horizontal>
+<input id="name" hint="Your name" w="*"/>
+<button id="ok" text="OK" style="Widget.AppCompat.Button.Colored"/>
+</horizontal>
+<list id="items">
+<card w="*" h="40" margin="4" cardCornerRadius="2dp">
+<text text="{{this.title}}" gravity="center"/>
+</card>
+</list>
+</vertical>

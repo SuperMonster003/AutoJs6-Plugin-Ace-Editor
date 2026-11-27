@@ -52,7 +52,7 @@ The AutoJs6 Ace Editor Plugin separates the Ace WebView runtime, JavaScript brid
 
 - Provides plugin ID `ace-editor`, engine `editor`, and variant `ace`, with discovery through `org.autojs.plugin.INFO` and `org.autojs.plugin.EDITOR`.
 - Uses Editor API contract 7 and requires AutoJs6 build 5352 or later and Android API 24 or later.
-- Supports text editing, undo/redo, search and replace, regex and whole-word search, cursor and selection navigation, line operations, breakpoints, comment toggling, and code formatting (JavaScript, TypeScript and JSON).
+- Supports text editing, undo/redo, search and replace, regex and whole-word search, cursor and selection navigation, line operations, breakpoints, comment toggling, and code formatting (JavaScript, TypeScript, JSON, HTML, XML and CSS).
 - The editor supports Edit > Folding > Unfold all / Fold all for every code block, including nested folds and read-only documents, while preserving text, selection and undo history.
 - A long press on a line number (with a mouse, a right-click) opens the breakpoint menu of AutoJs6 to add a breakpoint, a conditional breakpoint or a logpoint, or to edit, enable/disable or remove an existing one; requires AutoJs6 6.8.1, on earlier versions a long press on a line number does nothing.
 - Built on Ace 1.44.0; touch gestures such as tapping, selecting words by double tap or long press, dragging the cursor and selection handles, fling scrolling, pinch zoom and the drag magnifier come from the plugin's own mobile overlay.
@@ -197,7 +197,7 @@ Production installations should use a signature trusted by AutoJs6. In-process p
 * `Fix` Issue where a breakpoint on the last line could be wrongly added or removed after deleting lines at the end of the document
 * `Fix` Issue where the example in the app.intentToShell declaration could not open the AutoJs6 settings page (outdated package and class names) and the type of app.fileProviderAuthority used the old package name
 * `Fix` Issue where Beautify code split operators such as ??= and |= (into ?? = and | =) so that the code no longer ran, and changed the indentation of the lines inside template literals (backtick strings); when the result would change the code or have a syntax error, the code now stays as it is and the reason is shown (showing it needs AutoJs6 6.8.1)
-* `Fix` Issue where Beautify code removed the indentation of Python, Lua and other files: Beautify code now handles only JavaScript, TypeScript and JSON files and leaves other files unchanged, saying that they cannot be formatted (showing it needs AutoJs6 6.8.1)
+* `Fix` Issue where Beautify code removed the indentation of Python, Lua and other files: Beautify code now handles only JavaScript, TypeScript, JSON, HTML, XML and CSS files and leaves other files unchanged, saying that they cannot be formatted (showing it needs AutoJs6 6.8.1)
 
 # v2.50.0
 

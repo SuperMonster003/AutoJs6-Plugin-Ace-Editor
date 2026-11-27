@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<string name="app_name">AutoJs6 Demo</string>
+<string name="greeting">Hello,   <xliff:g id="name">%1$s</xliff:g>!</string>
+<string name="quoted">"  keep these spaces  "</string>
+<string name="escaped">It\'s a \"test\" &amp; more\nNext line</string>
+<string name="multiline">First line
+    second line indented</string>
+<string name="html"><![CDATA[<b>Bold</b>   text]]></string>
+<plurals name="files">
+<item quantity="one">%d file</item>
+<item quantity="other">%d files</item>
+</plurals>
+<string-array name="modes">
+<item>Fast</item>
+<item>Slow</item>
+</string-array>
+</resources>
