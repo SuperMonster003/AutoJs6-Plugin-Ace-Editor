@@ -5302,18 +5302,45 @@
         }, false);
     }
 
-    function beautify() {
+    // "Format code" (AutoJs6 feedback-680 P36): autojs6_beautify.js formats a copy of the text and checks it; the
+    // document changes only when the result passes. A refused result leaves the text, the cursor and the undo history
+    // as they are and goes to the host as "Beautify failed: [<code>:<argument>] <reason>" (the plugin turns the
+    // bracket into a localized reason; AutoJs6 6.8.1 shows "Failed to format: <reason>" and logs the message).
+    function beautify(modeLoadAttempted) {
         return runTextMutation("beautify", function() {
+            var formatter = global.AutoJsAceBeautify;
+            var result;
             try {
-                var beautifyExtension = global.ace.require("ace/ext/beautify");
-                beautifyExtension.beautify(session);
-                notifyTextChanged(true);
-                notifyStateChanged("beautified");
-                return true;
+                result = formatter.format(session, { modeId: documentAceMode, documentPath: documentPath });
             } catch (error) {
                 notifyError("Beautify failed: " + error);
                 return false;
             }
+            if (result.pending) {
+                // Long-line safety mode shows plain text, so the language mode may not have been loaded yet.
+                if (modeLoadAttempted) {
+                    notifyError("Beautify failed: the " + result.modeId + " mode could not be loaded");
+                    return false;
+                }
+                formatter.loadMode(result.modeId, function() {
+                    beautify(true);
+                });
+                return false;
+            }
+            callBridge("notifyEvent", ["beautifyReport", JSON.stringify(result.report)]);
+            if (!result.ok) {
+                var failure = result.failure;
+                notifyError("Beautify failed: [" + failure.code + (failure.argument !== "" ? ":" + failure.argument : "") +
+                    "] " + failure.reason);
+                return false;
+            }
+            if (result.changed) {
+                // The same replacement as ext/beautify itself (one undo step).
+                session.doc.setValue(result.text);
+                notifyTextChanged(true);
+            }
+            notifyStateChanged("beautified");
+            return true;
         }, false);
     }
 

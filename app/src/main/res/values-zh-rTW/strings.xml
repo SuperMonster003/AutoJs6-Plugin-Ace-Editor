@@ -6,6 +6,10 @@
     <string name="error_typescript_project_rename_stale">專案或目前文件已變更. 請重新執行重新命名.</string>
     <string name="plugin_description">整合語言服務的嵌入式 Ace 程式碼編輯器</string>
     <string name="plugin_instruction">安裝外掛程式, 然後在 AutoJs6 中選擇 Ace 作為指令碼編輯器.</string>
+    <string name="text_beautify_failure_code_changed">格式化結果會改變第 %d 行的程式碼</string>
+    <string name="text_beautify_failure_output_invalid">格式化結果第 %d 行會出現語法錯誤</string>
+    <string name="text_beautify_failure_output_invalid_unknown_line">格式化結果會出現語法錯誤</string>
+    <string name="text_beautify_failure_unsupported_language">不支援格式化 %s 檔案</string>
     <string name="text_completion_loading">載入中...</string>
     <string name="text_completion_no_suggestions">沒有建議</string>
     <string name="text_copy_line">複製行</string>

@@ -8,7 +8,7 @@ Ace Editor fournit à AutoJs6 un éditeur de code basé sur Ace, avec des servic
 
 ### Fonctionnalités principales
 
-- **Édition**: annuler et rétablir, rechercher et remplacer (expressions régulières et mots entiers), opérations sur les lignes, commentaires, formatage et repli du code.
+- **Édition**: annuler et rétablir, rechercher et remplacer (expressions régulières et mots entiers), opérations sur les lignes, commentaires, formatage du code (JavaScript, TypeScript et JSON) et repli du code.
 - **Gestes tactiles**: toucher, toucher deux fois ou appui long pour sélectionner un mot, déplacement du curseur et des poignées de sélection, défilement inertiel et zoom à deux doigts; la loupe de glissement est désactivée par défaut et s'active dans les paramètres.
 - **Aide au code**: les services de langage JavaScript / TypeScript intégrés et les déclarations de types d'AutoJs6 fournissent complétion, infobulles, diagnostics et aide à la signature; les fichiers JSON ont des diagnostics de syntaxe.
 - **Autres langages**: Python et Lua offrent complétion, diagnostics et accès à la définition hors ligne; Java et Kotlin offrent la complétion, et Java aussi des diagnostics par fichier.

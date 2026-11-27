@@ -15,6 +15,8 @@
 * `Fix` Issue where the background of the line the debugger stopped at was too bright in dark themes, making the text hard to read
 * `Fix` Issue where a breakpoint on the last line could be wrongly added or removed after deleting lines at the end of the document
 * `Fix` Issue where the example in the app.intentToShell declaration could not open the AutoJs6 settings page (outdated package and class names) and the type of app.fileProviderAuthority used the old package name
+* `Fix` Issue where Beautify code split operators such as ??= and |= (into ?? = and | =) so that the code no longer ran, and changed the indentation of the lines inside template literals (backtick strings); when the result would change the code or have a syntax error, the code now stays as it is and the reason is shown (showing it needs AutoJs6 6.8.1)
+* `Fix` Issue where Beautify code removed the indentation of Python, Lua and other files: Beautify code now handles only JavaScript, TypeScript and JSON files and leaves other files unchanged, saying that they cannot be formatted (showing it needs AutoJs6 6.8.1)
 
 # v2.50.0
 

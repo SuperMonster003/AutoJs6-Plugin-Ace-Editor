@@ -1309,6 +1309,8 @@ class AceCodeEditor @JvmOverloads constructor(
                 "historyOperation" -> handleHistoryOperation(payloadJson)
                 "lspStateChanged" -> handleLspStateChanged(payloadJson)
                 "aceRuntime" -> handleAceRuntime(payloadJson)
+                // Every "Format code": its outcome, the checks and why a syntax check was skipped (feedback-680 P36).
+                "beautifyReport" -> eventHistory.record("beautify", AceBeautifyFailures.historyDetail(payloadJson))
             }
             listener?.onEvent(name, payloadJson)
         }
@@ -1748,7 +1750,11 @@ class AceCodeEditor @JvmOverloads constructor(
         postToMain {
             if (destroyed) return@postToMain
             recordBridgeEvent("notifyError")
-            listener?.onError(message.ifBlank { "Unknown ACE editor error" })
+            // A refused "Format code" gets a localized reason (AutoJs6 feedback-680 P36).
+            val text = AceBeautifyFailures.localize(message.ifBlank { "Unknown ACE editor error" }) { code, argument ->
+                AceBeautifyFailures.reasonOf(pluginContext, code, argument)
+            }
+            listener?.onError(text)
         }
     }
 

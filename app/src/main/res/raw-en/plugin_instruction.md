@@ -8,7 +8,7 @@ Ace Editor gives AutoJs6 a code editor based on Ace, with language services such
 
 ### Main features
 
-- **Editing**: undo and redo, find and replace (with regular expressions and whole words), line operations, comment toggling, code formatting and code folding.
+- **Editing**: undo and redo, find and replace (with regular expressions and whole words), line operations, comment toggling, code formatting (JavaScript, TypeScript and JSON) and code folding.
 - **Touch operations**: tap, double-tap or long press to select a word, drag the cursor and selection handles, fling scrolling and pinch zoom; the drag magnifier is off by default and can be turned on in the settings.
 - **Code assistance**: built-in JavaScript / TypeScript language services and AutoJs6 type declarations provide completion, hover text, diagnostics and signature help; JSON files get syntax diagnostics.
 - **Other languages**: Python and Lua provide offline completion, diagnostics and go to definition; Java and Kotlin provide completion, and Java also has single-file diagnostics.

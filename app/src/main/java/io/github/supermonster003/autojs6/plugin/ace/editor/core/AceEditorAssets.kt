@@ -39,6 +39,7 @@ object AceEditorAssets {
         "$EDITOR_ASSET_ROOT/src-min-noconflict/snippets/lua.js",
         "$EDITOR_ASSET_ROOT/src-min-noconflict/snippets/java.js",
         "$EDITOR_ASSET_ROOT/src-min-noconflict/snippets/kotlin.js",
+        "$EDITOR_ASSET_ROOT/autojs6/autojs6_beautify.js",
         "$EDITOR_ASSET_ROOT/autojs6/autojs6_mode_patches.js",
         "$EDITOR_ASSET_ROOT/autojs6/mobile/autojs6_mobile_scroller.js",
         "$EDITOR_ASSET_ROOT/autojs6/mobile/autojs6_mobile_velocity_tracker.js",

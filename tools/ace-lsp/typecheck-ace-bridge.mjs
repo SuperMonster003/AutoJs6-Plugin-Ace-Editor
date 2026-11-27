@@ -24,6 +24,7 @@ const PRIVATE_DECLARATIONS = path.join(SCRIPT_DIR, "ace-bridge-typecheck", "ace-
 // The scripts that drive Ace directly. The language service scripts only exchange plain data with the bridge.
 const CHECKED_SCRIPTS = [
     "autojs6_ace_bridge.js",
+    "autojs6_beautify.js",
     "autojs6_mode_patches.js",
     "mobile/autojs6_mobile_scroller.js",
     "mobile/autojs6_mobile_velocity_tracker.js",

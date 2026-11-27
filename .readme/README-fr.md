@@ -52,7 +52,7 @@ Le plugin AutoJs6 Ace Editor sépare du fichier APK hôte le runtime Ace WebView
 
 - Fournit l'ID de plugin `ace-editor`, le moteur `editor` et la variante `ace`, avec découverte via `org.autojs.plugin.INFO` et `org.autojs.plugin.EDITOR`.
 - Utilise le contrat 7 de Editor API et nécessite AutoJs6 build 5352 ou ultérieur et Android API 24 ou ultérieur.
-- Prend en charge l'édition de texte, l'annulation et le rétablissement, la recherche et le remplacement, la recherche par expression régulière et par mot entier, la navigation du curseur et de la sélection, les opérations sur les lignes, les points d'arrêt, l'activation et la désactivation des commentaires et le formatage du code.
+- Prend en charge l'édition de texte, l'annulation et le rétablissement, la recherche et le remplacement, la recherche par expression régulière et par mot entier, la navigation du curseur et de la sélection, les opérations sur les lignes, les points d'arrêt, l'activation et la désactivation des commentaires et le formatage du code (JavaScript, TypeScript et JSON).
 - Le menu Edition > Pliage > Tout déplier / Tout replier agit sur tous les blocs de code, y compris les plis imbriqués et les documents en lecture seule, sans modifier le texte, la sélection ni l'historique d'annulation.
 - Un appui long sur un numéro de ligne (clic droit avec une souris) ouvre le menu des points d'arrêt d'AutoJs6 pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; nécessite AutoJs6 6.8.1, dans les versions antérieures un appui long sur un numéro de ligne ne fait rien.
 - Basé sur Ace 1.44.0; les gestes tactiles comme le toucher, la sélection de mots par double toucher ou appui long, le déplacement du curseur et des poignées de sélection, le défilement inertiel, le zoom par pincement et la loupe de glissement sont fournis par la couche mobile propre au plugin.
@@ -196,6 +196,8 @@ Les installations de production doivent utiliser une signature approuvée par Au
 * `Correctif` Dans les thèmes sombres, le fond de la ligne où le débogueur s'est arrêté était trop clair, ce qui rendait le texte difficile à lire
 * `Correctif` Après la suppression de lignes à la fin du document, un point d'arrêt pouvait être ajouté ou retiré à tort sur la dernière ligne
 * `Correctif` L'exemple de la déclaration de app.intentToShell n'ouvrait pas la page des paramètres d'AutoJs6 (noms de paquet et de classe obsolètes), et le type de app.fileProviderAuthority utilisait l'ancien nom de paquet
+* `Correctif` Formater le code séparait des opérateurs comme ??= et |= (en ?? = et | =), ce qui empêchait le code de s'exécuter, et modifiait l'indentation des lignes à l'intérieur des littéraux de gabarit (chaînes entre accents graves); lorsque le résultat modifierait le code ou contiendrait une erreur de syntaxe, le code est désormais conservé tel quel et la raison est affichée (l'affichage nécessite AutoJs6 6.8.1)
+* `Correctif` Formater le code supprimait l'indentation des fichiers Python, Lua et autres: Formater le code ne traite désormais que les fichiers JavaScript, TypeScript et JSON et laisse les autres fichiers inchangés en indiquant qu'ils ne peuvent pas être formatés (l'affichage nécessite AutoJs6 6.8.1)
 
 # v2.50.0
 

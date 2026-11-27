@@ -5,6 +5,9 @@ Release candidate prepared on 2026-11-17, rebuilt on 2026-11-18 at `2d0619a` (Q1
 document, Q227 A, below). versionCode: 437. Not tagged, pushed or published yet; the tag, the GitHub release and the
 official index entry wait for the maintainer.
 
+The "Beautify code" changes of 2026-11-27 (AutoJs6 feedback-680 P36, below) came after that candidate, as did the
+completion declarations committed after `6da6497`; a new candidate has to be built and checked before publishing.
+
 It brings together the changes after 2.50.0 (`docs/development/release-2.50.0.md`). It requires AutoJs6 build 5352 or
 later, as 2.50.0 does; the editor contract stays 7.
 
@@ -41,6 +44,24 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   line instead of using the first line), and a mark the page kept past the end of a shorter text can still be taken
   away; rows within the text behave as before. AutoJs6 6.8.0 only toggles the cursor line and is not affected. Listed
   under fix in the changelog.
+- "Beautify code" no longer breaks code (AutoJs6 feedback-680 F48, P36; design in `docs/development/ace-beautify.md`).
+  2.50.0 ran ext/beautify of ace-builds 1.44.0 straight on the editor's session: `x ??= 5` became `x ?? = 5` (a syntax
+  error; Ace's tokenizer gives `??=`, `||=`, `&&=` and ` |=` as two tokens), the lines inside multi-line template
+  literals lost their leading spaces (the string changed), and Python, Lua and plain text were re-indented like
+  JavaScript. The new runtime script `autojs6/autojs6_beautify.js` joins the split operators before ext/beautify, sets
+  template literals aside and puts them back verbatim, runs ext/beautify on a scratch session, and replaces the text
+  only when a token check (the same non-blank characters, no space added inside a word or an operator, none taken
+  away between two operators) and a syntax check (the WebView's `Function`, TypeScript's parser when the language
+  service has loaded it, `JSON.parse`) pass. When the original itself does not parse with that parser (code being
+  typed, E4X, module syntax, syntax newer than an old WebView) the syntax check is skipped and the reason recorded, so
+  an old WebView refuses nothing because of its age. A refused result keeps the text, the cursor and the undo history
+  and calls `notifyError("Beautify failed: ...")`; `AceBeautifyFailures` puts the reason first in the eleven languages
+  of the plugin. AutoJs6 6.8.1 shows it in its "Failed to format: ..." toast; 6.8.0 ignores editor errors, so there the
+  code only stays as it is (AutoJs6 feedback-680 Q208 A, pending confirmation). Only JavaScript (with JSX), TypeScript
+  (with TSX) and JSON are formatted; other languages are refused with "formatting is not available for .py files" and
+  the like (Q207 A, pending confirmation). Every run sends a `beautifyReport` event, kept in the runtime event
+  history. `ext-beautify.js` stays byte-identical with the npm package (X-2). Two entries under fix in the changelog;
+  the README and the instructions say which languages are formatted.
 
 ## Validation
 
@@ -102,6 +123,21 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   and `aceUndoNearTheEnd`. In the dark editor (Gruvbox) the stop line on the cursor line is `#585033`, which is 15% amber
   over the active line `#3C3836` (28% would give `#736427`); the light editor (Katzenmilch) gives `#EDEBBC`, close to
   28% over its active line (`#EEEAB7`). The phone got its host 6641 back, without the plugin and the test package.
+- "Beautify code" (P36, 2026-11-27, working tree on `d82fde9`): `verify-ace-bridge.mjs` 63 tests with 8 new ones, the
+  TypeScript check of the 8 scripts (with `autojs6_beautify.js`), `:app:testDebugUnitTest` 204 tests with the 6
+  `AceBeautifyFailuresTest` cases, 0 failures, and `generate_markdown.py --check`. `AceBeautifyDeviceTest` 4 / 4 on
+  read-only AVD_API_33 (WebView 109) and AVD_API_29 (WebView 74) emulators: 21 samples (the 19 of AutoJs6
+  `tools/feedback-680/p33-samples` and 2 new ones) keep their template literals and still parse when they parsed
+  before, the refused sample keeps its text, cursor and history and gets the localized message, Python is refused,
+  and the 100 KB timing is in `ace-beautify.md`. On API 33 the refusal case was run again after a fix of the test
+  itself (it had taken an unrelated "ACE TypeScript 6 runtime script unavailable" error of the loaded emulator for the
+  message); the other three passed in the first run. With AutoJs6 hosts on the API 33 emulator
+  (`tools/feedback-680/p36_ace_format_check.py`, menu "Edit" > "Beautify code"): a 6.8.1 debug host 6642 showed
+  "Failed to format: the result would have a syntax error at line 7 (SyntaxError: ..." and "Failed to format:
+  formatting is not available for .py files" with the code and the Undo button unchanged, and formatted the operator
+  sample with `??=`, `||=`, `&&=`, `**=`, `>>>=` and `|=` whole; the 6.8.0 release (6640) kept the code of both refused
+  cases without a message and formatted the third. Details: AutoJs6
+  `docs/feedback-680/evidence/p36.3-AVD_API_33-AVD_API_29-6642-6640-2026-11-27.md`.
 
 ## Final APKs
 

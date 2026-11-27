@@ -6,6 +6,10 @@
     <string name="error_typescript_project_rename_stale">Проект или активный документ изменился. Запустите переименование снова.</string>
     <string name="plugin_description">Встроенный редактор кода Ace с языковыми службами</string>
     <string name="plugin_instruction">Установите плагин, затем выберите Ace в качестве редактора скриптов в AutoJs6.</string>
+    <string name="text_beautify_failure_code_changed">результат изменил бы код в строке %d</string>
+    <string name="text_beautify_failure_output_invalid">в результате будет синтаксическая ошибка в строке %d</string>
+    <string name="text_beautify_failure_output_invalid_unknown_line">в результате будет синтаксическая ошибка</string>
+    <string name="text_beautify_failure_unsupported_language">форматирование недоступно для файлов %s</string>
     <string name="text_completion_loading">Загрузка...</string>
     <string name="text_completion_no_suggestions">Нет подсказок</string>
     <string name="text_copy_line">Копировать строку</string>

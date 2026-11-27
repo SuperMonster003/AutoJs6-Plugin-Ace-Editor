@@ -67,7 +67,7 @@ internal class AceDeviceTestHarness private constructor(
     }
 
     /** Evaluates [script] in the editor page and returns the raw JSON result. */
-    fun evaluate(script: String): String {
+    fun evaluate(script: String, timeoutSeconds: Long = 10L): String {
         val evaluated = CountDownLatch(1)
         val result = AtomicReference<String>()
         onEditor { editor ->
@@ -76,18 +76,20 @@ internal class AceDeviceTestHarness private constructor(
                 evaluated.countDown()
             }
         }
-        assertTrue("ACE JavaScript evaluation timed out: ${script.take(80)}", evaluated.await(10, TimeUnit.SECONDS))
+        assertTrue("ACE JavaScript evaluation timed out: ${script.take(80)}", evaluated.await(timeoutSeconds, TimeUnit.SECONDS))
         return result.get() ?: "null"
     }
 
-    fun evaluateString(script: String): String {
-        val value = JSONTokener(evaluate(script)).nextValue()
+    fun evaluateString(script: String, timeoutSeconds: Long = 10L): String {
+        val value = JSONTokener(evaluate(script, timeoutSeconds)).nextValue()
         return if (value == JSONObject.NULL) "" else value.toString()
     }
 
-    fun evaluateJson(script: String): JSONObject = JSONObject(evaluateString("JSON.stringify($script)"))
+    fun evaluateJson(script: String, timeoutSeconds: Long = 10L): JSONObject =
+        JSONObject(evaluateString("JSON.stringify($script)", timeoutSeconds))
 
-    fun evaluateArray(script: String): JSONArray = JSONArray(evaluateString("JSON.stringify($script)"))
+    fun evaluateArray(script: String, timeoutSeconds: Long = 10L): JSONArray =
+        JSONArray(evaluateString("JSON.stringify($script)", timeoutSeconds))
 
     fun evaluateBoolean(script: String): Boolean = evaluate("!!($script)") == "true"
 
@@ -542,6 +544,7 @@ internal class AceDeviceTestHarness private constructor(
          * Opens [document] in a new editor. [preferences] are host preferences applied before the session starts (the
          * editor reads some options only while starting) and restored when the harness closes. [extras] is the
          * session's `EditorPluginSessionConfig.extras`, as a host gives it; [hostCallback] also gets every callback.
+         * [warmUpTouches] false skips the warm-up touch for tests that inject none.
          */
         fun open(
             document: String,
@@ -549,6 +552,7 @@ internal class AceDeviceTestHarness private constructor(
             preferences: Map<String, Any?> = emptyMap(),
             extras: android.os.Bundle? = null,
             hostCallback: EditorPluginCallback? = null,
+            warmUpTouches: Boolean = true,
         ): AceDeviceTestHarness {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             // `-e aceWebViewDebugging true` lets a person inspect a test page with DevTools
@@ -589,6 +593,14 @@ internal class AceDeviceTestHarness private constructor(
                         override fun onGutterLongPress(line: Int, state: EditorPluginState) {
                             hostCallback?.onGutterLongPress(line, state)
                         }
+
+                        override fun onEvent(name: String, payload: android.os.Bundle?) {
+                            hostCallback?.onEvent(name, payload)
+                        }
+
+                        override fun onError(message: String, detail: String?) {
+                            hostCallback?.onError(message, detail)
+                        }
                     },
                 )
                 session.set(created)
@@ -609,7 +621,7 @@ internal class AceDeviceTestHarness private constructor(
                 SystemClock.sleep(700)
                 harness.awaitWindowFocus()
                 harness.awaitLanguageServiceIdle()
-                harness.warmUpTouchInjection()
+                if (warmUpTouches) harness.warmUpTouchInjection()
             } catch (error: Throwable) {
                 harness.close()
                 throw error

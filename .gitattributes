@@ -38,3 +38,7 @@ app/src/main/assets/editor/ace-builds-*/LICENSE -text
 
 # Byte-exact slices of the legacy customized ace.js; verify-reconstructed.mjs compares their SHA-256.
 tools/ace-mobile/reconstructed/original/*.min.js -text -whitespace
+
+# Formatting samples of AutoJs6 feedback-680 (AceBeautifyDeviceTest, verify-ace-bridge.mjs): s13 has CRLF and mixed
+# indentation on purpose, the others LF; checkouts must not convert their line endings.
+app/src/androidTest/assets/beautify-samples/** -text

@@ -12,6 +12,7 @@ interface Window {
     autojs: any;
     editor: import("ace-builds").Ace.Editor;
     AutoJsAce: any;
+    AutoJsAceBeautify: any;
     AutoJsAceCompleter: any;
     AutoJsAceIndices: any;
     AutoJsAceLanguageRouting: any;
@@ -21,6 +22,8 @@ interface Window {
     AutoJsAceModePatches: any;
     AutoJsAceSignatureHelp: any;
     AutoJsAceTooltip: any;
+    // TypeScript's own API, present once the TypeScript language service has loaded it (autojs6_beautify.js).
+    ts?: any;
 }
 
 declare var ace: Window["ace"];

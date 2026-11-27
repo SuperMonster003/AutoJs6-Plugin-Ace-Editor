@@ -11,9 +11,11 @@
 // size and character metrics first (layoutEditor).
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { loadAceBridgeTestDependencies } from "./ace-bridge-test/dependencies.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -2382,6 +2384,309 @@ test("the SVG gutter icon size rules match Ace's icon elements", async () => {
         assert.equal(matching(icon.parentNode, "margin-left", "calc(-1em - 2px)").length, 1, "and offsets the annotation");
         assert.equal(matching(icon.closest(".ace_gutter-cell_svg-icons"), "padding-left", "calc(1em + 3px)").length, 1,
             "and widens the cell padding with the font");
+    } finally {
+        page.close();
+    }
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Format code (AutoJs6 feedback-680 P36, autojs6/autojs6_beautify.js)
+
+// The syntax samples of AutoJs6 feedback-680 P33 (s*.js, copied from the host's tools/feedback-680/p33-samples) and
+// the P36 samples; the device test AceBeautifyDeviceTest formats the same files in a real WebView.
+const BEAUTIFY_SAMPLES = path.join(REPOSITORY_ROOT, "app", "src", "androidTest", "assets", "beautify-samples");
+
+function beautifySample(name) {
+    return fs.readFileSync(path.join(BEAUTIFY_SAMPLES, name), "utf8");
+}
+
+// Whether node (V8, as the WebView of a current Android) parses the code as a script or an async function body.
+function parsesInNode(code) {
+    const source = code.startsWith("#!") ? "//" + code.slice(2) : code;
+    for (const wrap of [(text) => `(function(){\n${text}\n})`, (text) => `(async function(){\n${text}\n})`]) {
+        try {
+            new vm.Script(wrap(source));
+            return true;
+        } catch (error) {
+            // Try the next form.
+        }
+    }
+    return false;
+}
+
+async function waitForMode(page, modeId) {
+    const deadline = Date.now() + READY_TIMEOUT_MS;
+    while (page.editor.session.getMode().$id !== modeId) {
+        if (Date.now() > deadline) throw new Error(`the ${modeId} mode was not loaded (${page.editor.session.getMode().$id})`);
+        await sleep(20);
+    }
+}
+
+async function openBeautifyEditor(documentPath = "/sdcard/Scripts/format.js", modeId = "ace/mode/javascript") {
+    const page = await openEditor({ layout: false });
+    page.api.setDocumentPath(documentPath);
+    page.api.setText("");
+    await waitForMode(page, modeId);
+    return page;
+}
+
+// The template literals of the code as Ace's JavaScript tokenizer sees them, nested ones inside the outer one.
+function templateLiterals(page, code) {
+    const EditSession = page.window.ace.require("ace/edit_session").EditSession;
+    const session = new EditSession(code, page.editor.session.getMode());
+    session.setUseWorker(false);
+    const literals = [];
+    let depth = 0;
+    let current = "";
+    for (let row = 0; row < session.getLength(); row++) {
+        for (const token of session.getTokens(row)) {
+            if (token.type === "string.quasi.start" && depth++ === 0) current = "";
+            if (depth > 0) current += token.value;
+            if (token.type === "string.quasi.end" && --depth === 0) literals.push(current);
+        }
+        if (depth > 0) current += "\n";
+    }
+    return literals;
+}
+
+// Formats the editor's text and returns what the bridge reported.
+function runBeautify(page) {
+    page.clearCalls();
+    const returned = page.api.beautify();
+    const errors = page.calls.filter((call) => call.name === "notifyError").map((call) => call.args[0]);
+    const reports = page.events("beautifyReport");
+    return { returned, errors, report: reports[reports.length - 1] || null, reports };
+}
+
+// The failure that the token check of autojs6_beautify.js finds between the two texts, or {}.
+function tokenCheckOf(page, original, formatted) {
+    return plain(page.window.AutoJsAceBeautify.checkTokens(original, formatted) || {});
+}
+
+function undoDepthOf(page) {
+    return (page.editor.session.getUndoManager().$undoStack || []).length;
+}
+
+test("beautify keeps logical assignment and the newer operators whole", async () => {
+    const page = await openBeautifyEditor();
+    try {
+        const original = beautifySample("p36-01-operators.js");
+        page.api.setText(original);
+        const result = runBeautify(page);
+        assert.deepEqual(result.errors, []);
+        const formatted = page.api.getText();
+        assert.notEqual(formatted, original, "the sample is formatted");
+        for (const operator of ["??=", "||=", "&&=", "**=", ">>>=", "|=", "&=", "^=", "<<=", ">>=", "%=", "?.", "??", "=>", "...",
+            "1_000_000", "9_007_199_254_740_993n", "0xff_ffn", "#count in object", "static #instances", "this.#step()"]) {
+            assert.equal(formatted.split(operator).length, original.split(operator).length, operator);
+        }
+        // Ace 1.44.0 tokenizes "??=" as "??" + "=" and " |=" as " |" + "=": ext/beautify alone writes "?? =" and "| =".
+        assert.equal(result.report.joinedOperators, 2);
+        assert.equal(result.report.tokenCheck, "passed");
+        assert.equal(result.report.syntaxCheck, "passed");
+        assert.ok(parsesInNode(formatted));
+        assert.equal(tokenCheckOf(page, "a ??= b", "a ?? = b").reason,
+            "the result would change the code at line 1 (the operator \"??=\" split)");
+        assert.deepEqual(tokenCheckOf(page, "n |= 1", "n |= 1"), {});
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify keeps multi-line template literals exactly as written", async () => {
+    const page = await openBeautifyEditor();
+    try {
+        const original = beautifySample("p36-02-templates.js");
+        const templates = templateLiterals(page, original);
+        assert.equal(templates.length, 6);
+        assert.ok(templates.some((literal) => literal.includes("\n          <p>  indented   text  </p>\n")));
+        page.api.setText(original);
+        const result = runBeautify(page);
+        assert.deepEqual(result.errors, []);
+        const formatted = page.api.getText();
+        assert.notEqual(formatted, original);
+        assert.deepEqual(templateLiterals(page, formatted), templates);
+        assert.ok(formatted.includes("    const message = `line one\n    line two with ${ 1 + 2 } spaces inside the braces\n"),
+            "the statement is indented, the template's own lines are not");
+        assert.equal(result.report.templates, 6);
+        assert.ok(parsesInNode(formatted));
+        // ext/beautify alone re-indents and trims the template's lines.
+        const EditSession = page.window.ace.require("ace/edit_session").EditSession;
+        const upstream = new EditSession(original, page.editor.session.getMode());
+        upstream.setUseWorker(false);
+        page.window.ace.require("ace/ext/beautify").beautify(upstream);
+        assert.notDeepEqual(templateLiterals(page, upstream.getValue()), templates, "the sample shows the upstream problem");
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify formats every syntax sample without breaking it", async () => {
+    const page = await openBeautifyEditor();
+    try {
+        const samples = fs.readdirSync(BEAUTIFY_SAMPLES).filter((name) => /^(s\d|p36-0[12])/.test(name)).sort();
+        assert.equal(samples.length, 21, samples.join(", "));
+        const outcomes = {};
+        for (const name of samples) {
+            const original = beautifySample(name);
+            page.api.setText(original);
+            const templates = templateLiterals(page, original);
+            const result = runBeautify(page);
+            const formatted = page.api.getText();
+            assert.deepEqual(result.errors, [], name);
+            assert.ok(["applied", "unchanged"].includes(result.report.outcome), `${name}: ${result.report.outcome}`);
+            assert.equal(result.report.tokenCheck, "passed", name);
+            assert.deepEqual(templateLiterals(page, formatted), templates, `${name}: template literals`);
+            if (parsesInNode(original)) assert.ok(parsesInNode(formatted), `${name} still parses`);
+            outcomes[name] = result.report.syntaxCheck;
+        }
+        // E4X, a syntax error, an unclosed comment or template, and module syntax do not parse with Function: the
+        // check is skipped and the report says so. The ui layout's XML is set aside and the rest is checked.
+        assert.deepEqual(Object.keys(outcomes).filter((name) => outcomes[name] === "skipped"),
+            ["s09-e4x.js", "s14-syntax-error.js", "s15-unclosed-comment.js", "s16-unclosed-template.js", "s17-modules-hashbang.js"]);
+        assert.equal(outcomes["s10-ui-layout.js"], "passed");
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify refuses a result that does not parse and keeps the text, the cursor and the history", async () => {
+    const page = await openBeautifyEditor();
+    try {
+        const original = beautifySample("p36-03-refused-block-after-call.js");
+        page.api.setText(original);
+        page.editor.moveCursorTo(5, 3);
+        const undoDepth = undoDepthOf(page);
+        const result = runBeautify(page);
+        assert.equal(result.returned, false);
+        assert.equal(page.api.getText(), original);
+        assert.deepEqual(plain(page.editor.getCursorPosition()), { row: 5, column: 3 });
+        assert.equal(undoDepthOf(page), undoDepth);
+        assert.equal(result.errors.length, 1);
+        assert.match(result.errors[0],
+            /^Beautify failed: \[output-invalid:7] the result would have a syntax error at line 7 \(SyntaxError: .+\)$/);
+        assert.equal(result.report.outcome, "refused:output-invalid");
+        assert.equal(result.report.syntaxCheck, "failed");
+        assert.ok(!page.names().includes("notifyTextChanged"));
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify refuses a result that changes the code", async () => {
+    const page = await openBeautifyEditor();
+    const extension = page.window.ace.require("ace/ext/beautify");
+    const upstream = extension.beautify;
+    try {
+        const cases = [
+            ["let x;\nx ??= 5;\nlog(x);", (text) => text.replace("??=", "?? ="), "[code-changed:2]", "(the operator \"??=\" split)"],
+            ["let total = 1_000;\n", (text) => text.replace("1_000", "1 _000"), "[code-changed:1]", "(a word split)"],
+            ["let c = a - -b;\n", (text) => text.replace("a - -b", "a--b"), "[code-changed:1]", "(two operators joined into \"--\")"],
+            ["let a = 1;\nlet bb = 2;\n", (text) => text.replace("bb", "b"), "[code-changed:2]", "at line 2"],
+            ["let a = 1;\nlet b = 'p q';\nlet c = 3;\n", (text) => text.replace("'p q'", "'p\nq'"), "[output-invalid:2]", "(SyntaxError"],
+        ];
+        for (const [text, mutate, code, reason] of cases) {
+            extension.beautify = (session) => {
+                const lines = [];
+                for (let row = 0; row < session.getLength(); row++) lines.push(session.getLine(row));
+                session.doc.setValue(mutate(lines.join("\n")));
+            };
+            page.api.setText(text);
+            page.editor.moveCursorTo(0, 3);
+            const undoDepth = undoDepthOf(page);
+            const result = runBeautify(page);
+            assert.equal(page.api.getText(), text, code);
+            assert.deepEqual(plain(page.editor.getCursorPosition()), { row: 0, column: 3 });
+            assert.equal(undoDepthOf(page), undoDepth);
+            assert.equal(result.errors.length, 1, code);
+            assert.ok(result.errors[0].startsWith(`Beautify failed: ${code} `), result.errors[0]);
+            assert.ok(result.errors[0].includes(reason), result.errors[0]);
+        }
+    } finally {
+        extension.beautify = upstream;
+        page.close();
+    }
+});
+
+test("beautify formats only JavaScript, TypeScript and JSON documents", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        for (const [documentPath, modeId, text, label] of [
+            ["/sdcard/Scripts/a.py", "ace/mode/python", "def f(x):\n    if x:\n        return x\n", ".py"],
+            ["/sdcard/Scripts/a.lua", "ace/mode/lua", "if x then\n  y()\nend\n", ".lua"],
+            ["/sdcard/Scripts/notes.txt", "ace/mode/text", "  a\n    b\n", ".txt"],
+        ]) {
+            page.api.setDocumentPath(documentPath);
+            page.api.setText(text);
+            await waitForMode(page, modeId);
+            const undoDepth = undoDepthOf(page);
+            const result = runBeautify(page);
+            assert.equal(page.api.getText(), text, label);
+            assert.equal(undoDepthOf(page), undoDepth, label);
+            assert.deepEqual(result.errors,
+                [`Beautify failed: [unsupported-language:${label}] formatting is not available for ${label} files`]);
+            assert.equal(result.report.outcome, "refused:unsupported-language");
+        }
+        for (const [documentPath, modeId, text, expected] of [
+            ["/sdcard/Scripts/a.json", "ace/mode/json", "{\"a\":1,\"b\":[1,2,{\"c\":\"x  y\"}]}", "\n            \"c\":\"x  y\"\n"],
+            ["/sdcard/Scripts/a.ts", "ace/mode/typescript", "let a:number=1;a??=2;\nconst s=`q\n   r`;", "let a: number = 1; a??=2;"],
+        ]) {
+            page.api.setDocumentPath(documentPath);
+            page.api.setText(text);
+            await waitForMode(page, modeId);
+            const result = runBeautify(page);
+            assert.deepEqual(result.errors, [], documentPath);
+            assert.ok(page.api.getText().includes(expected), page.api.getText());
+            if (modeId === "ace/mode/typescript") {
+                assert.ok(page.api.getText().includes("`q\n   r`"));
+                // The TypeScript worker (and its parser) is not part of the page until a TypeScript service loads it.
+                assert.equal(result.report.syntaxCheck, "skipped");
+                assert.equal(result.report.syntaxSkipReason, "TypeScript's parser is not loaded");
+            } else {
+                assert.equal(result.report.syntaxCheck, "passed");
+                assert.equal(result.report.syntaxParser, "JSON.parse");
+            }
+        }
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify in the long line safety mode loads the JavaScript mode first", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        const longLine = "var a = [" + new Array(3000).fill("1").join(",") + "];";
+        page.api.setDocumentPath("/sdcard/Scripts/long.js");
+        page.api.setText("x??=1;\n" + longLine + "\nlet t=`a\n  b`;", false, true);
+        await sleep(30);
+        assert.equal(page.editor.session.getMode().$id, "ace/mode/text");
+        page.clearCalls();
+        page.api.beautify();
+        const deadline = Date.now() + READY_TIMEOUT_MS;
+        while (!page.events("beautifyReport").length && Date.now() < deadline) await sleep(20);
+        const text = page.api.getText();
+        // ext/beautify puts spaces around "=", "+=" and the like, not around three-character operators such as "??=".
+        assert.ok(text.startsWith("x??=1;\nvar a = [1, 1, 1"), text.slice(0, 30));
+        assert.ok(text.endsWith("let t = `a\n  b`;"), text.slice(-20));
+        assert.equal(page.editor.session.getMode().$id, "ace/mode/text", "the safety mode stays");
+        assert.deepEqual(page.calls.filter((call) => call.name === "notifyError"), []);
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify is undone in one step", async () => {
+    const page = await openBeautifyEditor();
+    try {
+        const original = "if(a){b();}\nlet t=`x\n  y`;";
+        page.api.setText(original);
+        const result = runBeautify(page);
+        assert.equal(result.returned, true);
+        assert.equal(page.api.getText(), "if (a) {\n    b();\n}\nlet t = `x\n  y`;");
+        assert.ok(page.names().includes("notifyTextChanged"));
+        page.api.undo();
+        await sleep(50);
+        assert.equal(page.api.getText(), original);
     } finally {
         page.close();
     }

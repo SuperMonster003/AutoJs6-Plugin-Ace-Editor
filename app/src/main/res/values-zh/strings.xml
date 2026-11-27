@@ -6,6 +6,10 @@
     <string name="error_typescript_project_rename_stale">项目或活动文档已更改. 请重新执行重命名.</string>
     <string name="plugin_description">集成语言服务的嵌入式 Ace 代码编辑器</string>
     <string name="plugin_instruction">安装插件, 然后在 AutoJs6 中选择 Ace 作为脚本编辑器.</string>
+    <string name="text_beautify_failure_code_changed">格式化结果会改变第 %d 行的代码</string>
+    <string name="text_beautify_failure_output_invalid">格式化结果第 %d 行会出现语法错误</string>
+    <string name="text_beautify_failure_output_invalid_unknown_line">格式化结果会出现语法错误</string>
+    <string name="text_beautify_failure_unsupported_language">不支持格式化 %s 文件</string>
     <string name="text_completion_loading">加载中...</string>
     <string name="text_completion_no_suggestions">无建议</string>
     <string name="text_copy_line">复制行</string>

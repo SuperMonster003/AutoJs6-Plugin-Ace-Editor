@@ -52,7 +52,7 @@ El complemento AutoJs6 Ace Editor separa del APK anfitrión el runtime de Ace We
 
 - Proporciona el ID de complemento `ace-editor`, el motor `editor` y la variante `ace`, con descubrimiento mediante `org.autojs.plugin.INFO` y `org.autojs.plugin.EDITOR`.
 - Usa el contrato 7 de Editor API y requiere AutoJs6 build 5352 o posterior y Android API 24 o posterior.
-- Admite edición de texto, deshacer y rehacer, búsqueda y reemplazo, búsqueda por expresiones regulares y palabras completas, navegación del cursor y la selección, operaciones con líneas, puntos de interrupción, activación y desactivación de comentarios y formato de código.
+- Admite edición de texto, deshacer y rehacer, búsqueda y reemplazo, búsqueda por expresiones regulares y palabras completas, navegación del cursor y la selección, operaciones con líneas, puntos de interrupción, activación y desactivación de comentarios y formato de código (JavaScript, TypeScript y JSON).
 - El menú Editar > Plegado > Desplegar todo / Plegar todo actúa sobre todos los bloques de código, incluidos los pliegues anidados y los documentos de solo lectura, conservando el texto, la selección y el historial de deshacer.
 - Una pulsación larga sobre un número de línea (clic derecho con un ratón) abre el menú de puntos de interrupción de AutoJs6 para añadir un punto de interrupción, un punto de interrupción condicional o un punto de registro, o para editar, activar/desactivar o eliminar uno existente; requiere AutoJs6 6.8.1, en versiones anteriores una pulsación larga sobre un número de línea no hace nada.
 - Basado en Ace 1.44.0; los gestos táctiles, como tocar, seleccionar palabras con doble toque o pulsación larga, arrastrar el cursor y los tiradores de selección, el desplazamiento por inercia, el zoom con pellizco y la lupa al arrastrar, los proporciona la capa móvil propia del complemento.
@@ -196,6 +196,8 @@ Las instalaciones de producción deben utilizar una firma en la que confíe Auto
 * `Corrección` Problema por el que el fondo de la línea en la que se detuvo el depurador era demasiado claro en los temas oscuros y dificultaba la lectura del texto
 * `Corrección` Problema por el que, tras eliminar líneas al final del documento, se podía añadir o quitar por error un punto de interrupción en la última línea
 * `Corrección` Problema por el que el ejemplo de la declaración de app.intentToShell no abría la página de configuración de AutoJs6 (nombres de paquete y de clase obsoletos) y el tipo de app.fileProviderAuthority usaba el nombre de paquete antiguo
+* `Corrección` Problema por el que Embellecer el código separaba operadores como ??= y |= (en ?? = y | =), lo que impedía ejecutar el código, y cambiaba la sangría de las líneas dentro de las plantillas literales (cadenas entre acentos graves); cuando el resultado cambiaría el código o tendría un error de sintaxis, ahora se conserva el código tal como está y se muestra el motivo (mostrarlo requiere AutoJs6 6.8.1)
+* `Corrección` Problema por el que Embellecer el código eliminaba la sangría de los archivos Python, Lua y otros: Embellecer el código ahora solo procesa archivos JavaScript, TypeScript y JSON y deja los demás archivos sin cambios, indicando que no se pueden formatear (mostrarlo requiere AutoJs6 6.8.1)
 
 # v2.50.0
 

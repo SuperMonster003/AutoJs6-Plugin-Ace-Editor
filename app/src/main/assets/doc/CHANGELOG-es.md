@@ -15,6 +15,8 @@
 * `Corrección` Problema por el que el fondo de la línea en la que se detuvo el depurador era demasiado claro en los temas oscuros y dificultaba la lectura del texto
 * `Corrección` Problema por el que, tras eliminar líneas al final del documento, se podía añadir o quitar por error un punto de interrupción en la última línea
 * `Corrección` Problema por el que el ejemplo de la declaración de app.intentToShell no abría la página de configuración de AutoJs6 (nombres de paquete y de clase obsoletos) y el tipo de app.fileProviderAuthority usaba el nombre de paquete antiguo
+* `Corrección` Problema por el que Embellecer el código separaba operadores como ??= y |= (en ?? = y | =), lo que impedía ejecutar el código, y cambiaba la sangría de las líneas dentro de las plantillas literales (cadenas entre acentos graves); cuando el resultado cambiaría el código o tendría un error de sintaxis, ahora se conserva el código tal como está y se muestra el motivo (mostrarlo requiere AutoJs6 6.8.1)
+* `Corrección` Problema por el que Embellecer el código eliminaba la sangría de los archivos Python, Lua y otros: Embellecer el código ahora solo procesa archivos JavaScript, TypeScript y JSON y deja los demás archivos sin cambios, indicando que no se pueden formatear (mostrarlo requiere AutoJs6 6.8.1)
 
 # v2.50.0
 

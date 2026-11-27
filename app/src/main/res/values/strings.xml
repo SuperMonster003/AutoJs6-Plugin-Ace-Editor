@@ -6,6 +6,10 @@
     <string name="error_typescript_project_rename_stale">The project or active document changed. Run rename again.</string>
     <string name="plugin_description">Embedded Ace code editor with language services</string>
     <string name="plugin_instruction">Install the plugin, then select Ace as the script editor in AutoJs6.</string>
+    <string name="text_beautify_failure_code_changed">the result would change the code at line %d</string>
+    <string name="text_beautify_failure_output_invalid">the result would have a syntax error at line %d</string>
+    <string name="text_beautify_failure_output_invalid_unknown_line">the result would have a syntax error</string>
+    <string name="text_beautify_failure_unsupported_language">formatting is not available for %s files</string>
     <string name="text_completion_loading">Loading...</string>
     <string name="text_completion_no_suggestions">No suggestions</string>
     <string name="text_copy_line">Copy line</string>
