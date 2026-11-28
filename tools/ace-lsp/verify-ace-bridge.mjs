@@ -3123,6 +3123,39 @@ test("HTML, XML, SVG and CSS documents show their modes without a worker or a la
                 assert.equal(words.length, 0, `${file}: ${words.join(" ")}`);
             }
         }
+        // The snippet files of ace-builds for HTML and CSS (Q224 B): the snippet completer offers an abbreviation and
+        // Tab expands it, without a load error; the XML mode names no snippet file.
+        const snippetManager = page.window.ace.require("ace/snippets").snippetManager;
+        const snippetCompleter = page.window.ace.require("ace/ext/language_tools").snippetCompleter;
+        for (const [file, modeId, text, row, prefix, expanded] of [
+            ["page.html", "ace/mode/html", "table\n", 0, "table", "<table border=\"0\">"],
+            ["style.css", "ace/mode/css", "a {\n    bg\n}\n", 1, "bg", "    background: "],
+        ]) {
+            page.errors.length = 0;
+            page.api.setDocumentPath(`/sdcard/Scripts/${file}`);
+            page.api.setText(text);
+            await waitForMode(page, modeId);
+            const scope = modeId.slice("ace/mode/".length);
+            assert.equal(page.editor.session.getMode().snippetFileId, `ace/snippets/${scope}`, file);
+            for (let wait = 0; wait < 100 && !(snippetManager.snippetNameMap[scope] || {})[prefix]; wait++) {
+                await sleep(20);
+            }
+            assert.ok((snippetManager.snippetNameMap[scope] || {})[prefix], `${file}: the ${scope} snippets did not load`);
+            const column = page.editor.session.getLine(row).length;
+            const names = await new Promise((resolve) => snippetCompleter.getCompletions(page.editor, page.editor.session,
+                { row, column }, prefix, (error, items) => resolve((items || []).map((item) => item.caption || item.value))));
+            assert.ok(names.includes(prefix), `${file}: ${names.slice(0, 20).join(" ")}`);
+            page.editor.clearSelection();
+            page.editor.moveCursorTo(row, column);
+            assert.equal(snippetManager.expandWithTab(page.editor), true, file);
+            assert.ok(page.editor.session.getLine(row).startsWith(expanded), `${file}: ${page.editor.session.getLine(row)}`);
+            assert.equal(routing.languageIdForSession(page.editor.session), "text", file);
+            assert.equal(page.editor.session.getUseWorker(), false, file);
+            assert.deepEqual(page.errors, [], file);
+        }
+        page.api.setDocumentPath("/sdcard/Scripts/layout.xml");
+        await waitForMode(page, "ace/mode/xml");
+        assert.equal(page.editor.session.getMode().snippetFileId || null, null);
     } finally {
         page.close();
     }

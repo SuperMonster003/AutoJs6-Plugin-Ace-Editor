@@ -221,11 +221,13 @@ Since P39 the editor shows `.html` / `.htm` as `ace/mode/html`, `.xml` and `.svg
 highlight: the session's worker stays off (the plugin ships no HTML, XML or CSS worker, and the worker policy is
 applied before `setMode`, because a mode that is already loaded starts its worker inside `setMode`), the language id
 stays `text`, so there is no JavaScript / TypeScript language service, AutoJs6 completion, signature help, hover or
-semantic highlighting, and the HTML and CSS modes get no snippet file (`autojs6_mode_patches.js` clears
-`snippetFileId`; the plugin does not ship `snippets/html.js` or `snippets/css.js`). What the modes do themselves stays:
-folding, comment toggling, matching tags, indentation on Enter, `<script>` and `<style>` coloured as JavaScript and
-CSS, and the tag and attribute names of HTML and the property names of CSS through Ace's keyword completer. The long
-line safety mode still shows plain text first.
+semantic highlighting. What the modes do themselves stays: folding, comment toggling, matching tags, indentation on
+Enter, `<script>` and `<style>` coloured as JavaScript and CSS, the tag and attribute names of HTML and the property
+names of CSS through Ace's keyword completer, and the snippets of Ace for HTML and CSS (Q224 second option, P39.8):
+`snippets/html.js` and `snippets/css.js` of ace-builds 1.44.0 are shipped unchanged (the lock lists 80 files, 76 of
+them upstream), the modes name them in `snippetFileId` and `ext-language_tools` loads them when the mode is set, so
+the snippet completer offers abbreviations such as `table` or `bg` and Tab expands them. The XML mode names no
+snippet file. The long line safety mode still shows plain text first.
 
 Up to P39 a file could show in the wrong mode (AutoJs6 feedback-680 Q222): `session.setMode` sets `$modeId` at once
 and loads the mode file asynchronously, showing plain text until it arrives, and `applyDocumentAceMode` compared the

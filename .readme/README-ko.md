@@ -84,11 +84,11 @@ AutoJs6 Ace Editor 플러그인은 Ace WebView 런타임, JavaScript 브리지, 
 | Lua | 지원 | 지원 | 지원 | 지원 | 지원 |
 | Java | 지원 | 지원 | 지원 | 지원 | 단일 파일 진단 |
 | Kotlin | 지원 | 지원 | 지원 | P2+ | 없음 |
-| HTML | 지원 | 지원 | 없음 | 없음 | 없음 |
+| HTML | 지원 | 지원 | 지원 | 없음 | 없음 |
 | XML / SVG | 지원 | 없음 | 없음 | 없음 | 없음 |
-| CSS | 지원 | 지원 | 없음 | 없음 | 없음 |
+| CSS | 지원 | 지원 | 지원 | 없음 | 없음 |
 
-Python은 Python 3.12 표준 라이브러리 stub을 포함한 완전 오프라인 Pyright 1.1.413 Worker를 기본으로 사용하며 구형 WebView 비호환 또는 runtime 실패 시 조용히 P2로 전환합니다. Lua는 arm64-v8a, armeabi-v7a 및 x86_64에서 완전 오프라인 LuaLS 3.18.2 동반 프로세스를 기본으로 사용하며 네이티브 runtime을 사용할 수 없거나 실패하면 조용히 P2로 전환합니다. Java는 격리된 표준 라이브러리와 현재 문서 P2 자동 완성에 ECJ 단일 파일 진단을 결합합니다. Kotlin은 의미 Provider 없이 P2+ 자동 완성을 제공합니다. Rhino 스크립트의 `class` 구문 (Java 클래스 상속 포함)을 실행하려면 AutoJs6 6.8.0 이상이 필요합니다. async 함수, async 제너레이터, `for await`도 요구 사항이 같습니다. HTML, XML (SVG 포함), CSS 는 구문 강조와 Ace 모드 자체의 자동 완성 (HTML 의 태그 이름과 속성 이름, CSS 의 속성 이름) 만 제공합니다. HTML 안의 스크립트는 JavaScript 로 색이 지정되지만 JavaScript 자동 완성과 진단은 없습니다.
+Python은 Python 3.12 표준 라이브러리 stub을 포함한 완전 오프라인 Pyright 1.1.413 Worker를 기본으로 사용하며 구형 WebView 비호환 또는 runtime 실패 시 조용히 P2로 전환합니다. Lua는 arm64-v8a, armeabi-v7a 및 x86_64에서 완전 오프라인 LuaLS 3.18.2 동반 프로세스를 기본으로 사용하며 네이티브 runtime을 사용할 수 없거나 실패하면 조용히 P2로 전환합니다. Java는 격리된 표준 라이브러리와 현재 문서 P2 자동 완성에 ECJ 단일 파일 진단을 결합합니다. Kotlin은 의미 Provider 없이 P2+ 자동 완성을 제공합니다. Rhino 스크립트의 `class` 구문 (Java 클래스 상속 포함)을 실행하려면 AutoJs6 6.8.0 이상이 필요합니다. async 함수, async 제너레이터, `for await`도 요구 사항이 같습니다. HTML, XML (SVG 포함), CSS 는 구문 강조와 Ace 모드 자체의 자동 완성 (HTML 의 태그 이름과 속성 이름, CSS 의 속성 이름), HTML 과 CSS 의 Ace 스니펫만 제공합니다. HTML 안의 스크립트는 JavaScript 로 색이 지정되지만 JavaScript 자동 완성과 진단은 없습니다.
 
 AutoJs6 코드 편집기 설정은 동일한 9-mode matrix를 표시합니다. 전역 LSP switch가 모든 의미 서비스를 제어하고 TypeScript/JavaScript, Python, Lua 및 Java에는 언어별 switch가 있습니다; Kotlin은 표시되지만 사용할 수 없습니다. 파일 형식 목록이 먼저 평가됩니다: 인식된 suffix를 제거하면 해당 의미 기능이 꺼지고 custom suffix를 추가하면 파일이 LSP path에 들어갈 뿐 다른 언어로 재분류되거나 의미 Provider가 생성되지 않습니다.
 
@@ -193,7 +193,7 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 ###### 2026/11/17
 
 * `기능` 줄 번호 영역에서 줄 번호를 길게 누르면 AutoJs6의 중단점 메뉴가 열리며, 중단점, 조건부 중단점, 로그포인트를 추가하거나 기존 중단점을 편집, 활성화/비활성화, 제거하는 데 사용; 마우스에서는 줄 번호를 오른쪽 클릭 (AutoJs6 6.8.1 필요, 이전 버전에서는 줄 번호를 길게 눌러도 아무 동작도 하지 않음)
-* `기능` HTML, XML, SVG, CSS 파일을 각 언어의 구문으로 강조 표시 (이전에는 일반 텍스트로 표시), 코드 블록 접기, 주석 전환, 줄 바꿈 시 자동 들여쓰기를 지원하며 HTML 안의 스크립트와 스타일은 각각 JavaScript 와 CSS 로 색이 지정됨; 입력 시 HTML 은 태그 이름과 속성 이름을, CSS 는 속성 이름을 제안; 이 파일들에는 JavaScript 자동 완성과 오류 검사가 없음
+* `기능` HTML, XML, SVG, CSS 파일을 각 언어의 구문으로 강조 표시 (이전에는 일반 텍스트로 표시), 코드 블록 접기, 주석 전환, 줄 바꿈 시 자동 들여쓰기를 지원하며 HTML 안의 스크립트와 스타일은 각각 JavaScript 와 CSS 로 색이 지정됨; 입력 시 HTML 은 태그 이름과 속성 이름을, CSS 는 속성 이름을 제안하며 둘 다 코드 스니펫 (HTML 의 table, CSS 의 bg 등) 을 제공; 이 파일들에는 JavaScript 자동 완성과 오류 검사가 없음
 * `기능` pdf의 3-Paper PDF 1.1.0 메서드 선언과 자동 완성 (AutoJs6 6.8.1): pdf.를 입력하면 양식 읽기와 채우기, 워터마크, 페이지 번호, 머리글, 바닥글, 스탬프, 텍스트 레이어, 압축, 문서 정보와 개요, 검색 가능한 PDF 등의 메서드 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable)와 Async 형태, 그리고 옵션 필드와 PdfFormField 등 결과 타입을 제안; PdfDocument에도 같은 메서드가 있음; 플러그인이 1.0.x이면 이 메서드들은 UNSUPPORTED로 실패; outline의 반환값에는 읽기 전용 속성 truncated가 있어 개요가 플러그인의 한 번 응답에 다 들어가지 않아 앞부분만 반환되면 true; 파일을 쓰는 결과에는 warnings (영문 안내) 옆에 warningCodes가 있어 안내마다 정해진 코드 (Pdf.WarningCode)로 스크립트 자체 문구를 표시할 수 있음 (플러그인이 1.0.x이면 null); Node.js / Bun의 pdf 선언 동기화
 * `기능` xlsx의 3-Tally Sheet 1.1.0 기능 선언과 자동 완성 (AutoJs6 6.8.1): xlsx.를 입력하면 템플릿 채우기 (fill)와 표를 이미지로 그리기 (renderImage) 및 Async 형태를 제안하고, 시트 (Sheet)에서는 renderImage와 차트 메서드 (addChart, charts, updateChart, removeChart)를, Writer에서는 addChart를 제안하며, 옵션 필드와 FillOptions, ChartSpec, ChartInfo 등 타입도 추가; 파일 형식 Format에 ods 추가; 플러그인이 1.0.x이면 이 호출들은 UNSUPPORTED로 실패; SheetFileInfo의 dateSystem을 숫자 1900 또는 1904로 변경; Node.js / Bun의 xlsx 선언 동기화
 * `기능` xlsx의 선언과 자동 완성: XlsxError의 maxScale 속성 (표를 이미지로 그릴 때 이미지 한 장의 한도를 넘어 LIMIT_EXCEEDED로 실패하면 들어갈 수 있는 최대 scale)과 fill의 format 옵션 (출력 형식, 출력 경로의 확장자보다 우선); Node.js / Bun의 xlsx 선언을 동기화했으며 그 XlsxError는 cause, sheet, ref도 가짐 (AutoJs6 6.8.1, 3-Tally Sheet 1.1.0)

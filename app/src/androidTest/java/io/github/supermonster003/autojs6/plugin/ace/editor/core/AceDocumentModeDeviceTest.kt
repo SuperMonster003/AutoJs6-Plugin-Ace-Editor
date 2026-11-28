@@ -102,7 +102,11 @@ class AceDocumentModeDeviceTest {
                     "(function() { var s = window.editor.session; var lsp = window.AutoJsAce.getLspState() || {}; " +
                         "return { mode: s.getMode().\$id, worker: !!s.\$worker, useWorker: s.getUseWorker(), " +
                         "language: window.AutoJsAceLanguageRouting.languageIdForSession(s), " +
-                        "semantic: String(lsp.semanticLanguage || ''), fold: s.getFoldWidget(0) || '' }; })()",
+                        "semantic: String(lsp.semanticLanguage || ''), fold: s.getFoldWidget(0) || '', " +
+                        "snippetFile: String(s.getMode().snippetFileId || ''), " +
+                        "snippets: (function() { var map = window.ace.require('ace/snippets').snippetManager.snippetNameMap; " +
+                        "var names = map[String(s.getMode().\$id).split('/').pop()] || {}; " +
+                        "return ['table', 'bg'].filter(function(n) { return !!names[n]; }).join(','); })() }; })()",
                     PAGE_TIMEOUT_S,
                 )
                 val comment = toggledComment(harness)
@@ -116,6 +120,13 @@ class AceDocumentModeDeviceTest {
                 if (state.optString("fold") != "start") problems += "no fold widget on the first line"
                 if (!comment.startsWith(if (extension == "css") "/*" else "<!--")) problems += "toggle comment gave '$comment'"
                 if (static != 0) problems += "$static AutoJs6 completions"
+                // The snippet files of ace-builds for HTML and CSS load in the page (Q224 B); XML names none.
+                val snippet = SNIPPETS[extension]
+                val snippetFile = state.optString("snippetFile")
+                if (snippet == null && snippetFile.isNotEmpty()) problems += "snippet file $snippetFile"
+                if (snippet != null && (snippetFile != snippet.first || state.optString("snippets") != snippet.second)) {
+                    problems += "snippets ${state.optString("snippets")} from '$snippetFile'"
+                }
                 if (consoleErrors.isNotEmpty()) problems += "console errors $consoleErrors"
                 record(problems.isEmpty(), "markup-$name", "${problems.joinToString("; ")} mode=$mode state=$state comment=$comment", failures)
             }
@@ -311,6 +322,12 @@ class AceDocumentModeDeviceTest {
             "xml" to "<vertical>\n    <text text=\"a\"/>\n</vertical>\n",
             "svg" to "<svg xmlns=\"http://www.w3.org/2000/svg\">\n    <text x=\"1\">a</text>\n</svg>\n",
             "css" to "a {\n    color: red;\n}\n",
+        )
+        /** The snippet file each extension's mode names and the snippets it must have loaded (none for XML). */
+        val SNIPPETS = mapOf(
+            "html" to ("ace/snippets/html" to "table"),
+            "htm" to ("ace/snippets/html" to "table"),
+            "css" to ("ace/snippets/css" to "bg"),
         )
         val ROUTED = linkedMapOf(
             "a.js" to "ace/mode/javascript",

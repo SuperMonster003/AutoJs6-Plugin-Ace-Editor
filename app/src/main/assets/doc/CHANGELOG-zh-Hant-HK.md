@@ -9,7 +9,7 @@
 ###### 2026/11/17
 
 * `新增` 行號欄支援長按行號開啟 AutoJs6 的斷點選單, 用於新增斷點, 條件斷點與日誌點, 或編輯, 啟用/停用與移除已有斷點; 使用滑鼠時右鍵點擊行號 (需要 AutoJs6 6.8.1, 較早的版本中長按行號不會執行任何操作)
-* `新增` HTML, XML, SVG 與 CSS 文件按各自的語法高亮顯示 (此前顯示為純文字), 可以摺疊代碼塊與切換註釋, 換行時自動縮進, HTML 中的腳本與樣式分別按 JavaScript 與 CSS 著色; 輸入時 HTML 提示標籤名與屬性名, CSS 提示屬性名; 這些文件不提供 JavaScript 的補全與錯誤檢查
+* `新增` HTML, XML, SVG 與 CSS 文件按各自的語法高亮顯示 (此前顯示為純文字), 可以摺疊代碼塊與切換註釋, 換行時自動縮進, HTML 中的腳本與樣式分別按 JavaScript 與 CSS 著色; 輸入時 HTML 提示標籤名與屬性名, CSS 提示屬性名, 兩者還提供代碼片段 (例如 HTML 的 table, CSS 的 bg); 這些文件不提供 JavaScript 的補全與錯誤檢查
 * `新增` pdf 的宣告與補全補充 3-Paper PDF 1.1.0 的方法 (AutoJs6 6.8.1): 輸入 pdf. 時提示表單讀取與填寫, 水印, 頁碼, 頁眉, 頁腳與印章, 文字層, 壓縮, 文檔資訊與大綱, 可搜尋 PDF 等方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) 及其 Async 形態, 以及選項欄位與 PdfFormField 等結果類型, PdfDocument 也有這些方法; 插件為 1.0.x 時這些方法失敗於 UNSUPPORTED; outline 的返回值帶唯讀屬性 truncated, 大綱超出插件單次回應的上限而只返回前面一部分時為 true; 寫入檔案的結果在 warnings (英文提示) 旁另帶 warningCodes, 每條提示對應一個固定代碼 (Pdf.WarningCode), 方便按代碼顯示自己的文字 (插件為 1.0.x 時為 null); 同步 Node.js / Bun 的 pdf 宣告
 * `新增` xlsx 的宣告與補全補充 3-Tally Sheet 1.1.0 的功能 (AutoJs6 6.8.1): 輸入 xlsx. 時提示模板填充 (fill) 與表格轉圖片 (renderImage) 及其 Async 形態, 工作表 (Sheet) 提示 renderImage 與圖表方法 (addChart, charts, updateChart, removeChart), Writer 提示 addChart, 以及選項欄位與 FillOptions, ChartSpec, ChartInfo 等類型, 檔案格式 Format 增加 ods; 插件為 1.0.x 時這些調用失敗於 UNSUPPORTED; SheetFileInfo 的 dateSystem 改為數字 1900 或 1904; 同步 Node.js / Bun 的 xlsx 宣告
 * `新增` xlsx 的宣告與補全: XlsxError 的 maxScale 屬性 (表格轉圖片超出單張圖片的上限而失敗於 LIMIT_EXCEEDED 時能放下的最大 scale), fill 的 format 選項 (輸出格式, 優先於輸出路徑的副檔名); Node.js / Bun 的 xlsx 宣告同步, 其 XlsxError 另帶 cause, sheet 與 ref (AutoJs6 6.8.1, 3-Tally Sheet 1.1.0)

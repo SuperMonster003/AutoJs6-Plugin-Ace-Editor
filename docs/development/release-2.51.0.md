@@ -88,9 +88,13 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
     way. The bridge now compares with the pending mode (`$modeId`). The other languages keep their modes.
   - `.html` / `.htm`, `.xml`, `.svg` and `.css` files show the HTML, XML and CSS modes of ace-builds 1.44.0 (Q219,
     Q223; until now plain text). Highlighting only: no worker (none is shipped for them), no language service, no
-    AutoJs6 completion, signature help, hover or semantic highlighting, no snippet file (Q224); the modes' own folding,
-    comment toggling, matching tags, indentation, the colors of `<script>` and `<style>`, and the tag, attribute and
-    property names they complete stay. No file is added (P38 added the three modes).
+    AutoJs6 completion, signature help, hover or semantic highlighting; the modes' own folding, comment toggling,
+    matching tags, indentation, the colors of `<script>` and `<style>`, and the tag, attribute and property names they
+    complete stay. P38 added the three modes.
+  - HTML and CSS get the snippets of Ace (Q224 second option, P39.8): `snippets/html.js` (19,634 bytes) and
+    `snippets/css.js` (20,124 bytes) of ace-builds 1.44.0 are added unchanged (the lock lists 80 files, 76 of them
+    upstream), so the snippet completer offers abbreviations such as `table` in HTML or `bg` in CSS and Tab expands
+    them. XML has no snippet file in Ace.
   - SVG is formatted as XML (Q220), with whole `<text>` elements (their whitespace is rendered) and text-only
     `<style>` elements (ext/beautify adds a line break before `</style>`) kept as written.
   - HTML that leaves out optional end tags (`<li>`, `<p>`, table cells and rows, `<option>` and the others the HTML
@@ -194,6 +198,15 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   (`tools/feedback-680/p36_ace_format_check.py`, now with an `svg` case): the 6.8.1 debug host 6642 and the 6.8.0
   release formatted the JavaScript, HTML, XML and SVG samples (6642 showed the reasons of the two refused cases, 6.8.0
   kept their code without a message, as before). Details: AutoJs6 `docs/feedback-680/evidence/p39-AVD_API_33-AVD_API_29-6642-6640-2026-11-28.md`.
+- HTML and CSS snippets (P39.8, 2026-11-28, working tree on `ab1f059`): `verify-ace-bridge.mjs` 72 tests (the HTML,
+  XML, SVG and CSS test now loads both snippet files without an error, finds `table` and `bg` in the snippet completer,
+  expands them with Tab and sees no worker and the language id `text`; the XML mode names no snippet file); the P38 and
+  P39 sample reports are byte for byte the ones of `ab1f059`. TypeScript check of the 8 scripts, lock 80 / 76 with the
+  npm tarball, `:app:testDebugUnitTest` 204 tests with 0 failures, `lintDebug` 0 errors, `generate_markdown.py --check` and
+  `.python/tests` passed. `AceDocumentModeDeviceTest` (its markup test now also checks that `.html` / `.htm` and `.css`
+  loaded their snippets, `table` and `bg`, and that `.xml` / `.svg` name no snippet file) and `AceBeautifyDeviceTest`
+  passed 12 / 12 on read-only AVD_API_33 (WebView 109) and AVD_API_29 (WebView 74), without page errors. Details:
+  AutoJs6 `docs/feedback-680/evidence/p39.8-AVD_API_33-AVD_API_29-2026-11-28.md`.
 
 ## Final APKs
 

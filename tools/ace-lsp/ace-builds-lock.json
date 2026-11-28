@@ -28,6 +28,8 @@
     {"path":"src-min-noconflict/mode-tsx.js","bytes":30258,"sha256":"dc0d340a3b42403e737d73a07306fabd0ff87b00c7514559a395f8624dc086a2","origin":"upstream"},
     {"path":"src-min-noconflict/mode-typescript.js","bytes":29758,"sha256":"90ae05f60685dd4f556bf09db8754bd30eaf6d2d569d31608ef03eb6b1704635","origin":"upstream"},
     {"path":"src-min-noconflict/mode-xml.js","bytes":10391,"sha256":"6021df1243229a9d2c9d8c3e300471cd653f23d55a09f0c67cee08e5f95890aa","origin":"upstream"},
+    {"path":"src-min-noconflict/snippets/css.js","bytes":20124,"sha256":"d51fbeffd9458214ca960ba16c34eadd21526fdff226adb27f1a1412377ce55f","origin":"upstream"},
+    {"path":"src-min-noconflict/snippets/html.js","bytes":19634,"sha256":"159b7192459d73d92761dab8c4d48e138e94e4d8e7bf99004bac257e403a0c3b","origin":"upstream"},
     {"path":"src-min-noconflict/snippets/java.js","bytes":4800,"sha256":"0c0945785dbdf89eafe4c9133e387fcab2b8b4d1b370eb6316eae5b4d0623605","origin":"upstream"},
     {"path":"src-min-noconflict/snippets/javascript.js","bytes":4342,"sha256":"6287a6b820c8707a0cd7b9e4545bcb023a8b9228569cfd21be6635d1409aabf4","origin":"upstream"},
     {"path":"src-min-noconflict/snippets/json.js","bytes":329,"sha256":"238a0bd54eb1b4c1a0801bdedd2ea4eb0c28b6987bf4311b9eccaaba3bd776d1","origin":"upstream"},
