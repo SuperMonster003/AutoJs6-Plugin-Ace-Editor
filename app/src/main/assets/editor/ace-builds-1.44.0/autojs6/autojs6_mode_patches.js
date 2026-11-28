@@ -115,6 +115,16 @@
             }
             return { snippetFileId: mode.snippetFileId };
         },
+        // The HTML and CSS modes name snippet files that AutoJs6 does not ship (they only highlight, AutoJs6
+        // feedback-680 P39); without a name ext-language_tools requests no file.
+        "ace/mode/html": function(mode) {
+            mode.snippetFileId = null;
+            return { snippetFileId: null };
+        },
+        "ace/mode/css": function(mode) {
+            mode.snippetFileId = null;
+            return { snippetFileId: null };
+        },
         // Ace 1.44.0 moved the Java keywords from createKeywordMapper to a dedicated regular expression rule,
         // so Mode.getCompletions (the keyword completer) no longer offered them.
         "ace/mode/java": function(mode) {

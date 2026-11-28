@@ -5,7 +5,7 @@ Release candidate prepared on 2026-11-17, rebuilt on 2026-11-18 at `2d0619a` (Q1
 document, Q227 A, below). versionCode: 437. Not tagged, pushed or published yet; the tag, the GitHub release and the
 official index entry wait for the maintainer.
 
-The "Beautify code" changes of 2026-11-27 and 11-28 (AutoJs6 feedback-680 P36 and P38, below) came after that
+The "Beautify code" changes of 2026-11-27 and 11-28 (AutoJs6 feedback-680 P36, P38 and P39, below) came after that
 candidate, as did the completion declarations committed after `6da6497`; a new candidate has to be built and checked
 before publishing. This version is published with the release gate of AutoJs6 3-Probe Debugger P7 (AutoJs6
 feedback-680 Q213), not on its own.
@@ -70,13 +70,37 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   mode the editor showed (plain text: every indentation removed). `mode-html.js`, `mode-xml.js` and `mode-css.js` of
   ace-builds 1.44.0 are added unchanged (95,976 bytes before compression; the lock lists 78 files, 74 of them
   upstream) and loaded only to tokenize for formatting; formatting does not change the mode the editor shows (these
-  files should show as plain text; an older race can leave them in JavaScript, AutoJs6 feedback-680 Q222). What
+  files showed as plain text until P39, below). What
   ext/beautify must not re-indent (`<pre>`, `<textarea>`, non-JavaScript scripts, multi-line attribute values and comments, XML text,
   CDATA) is kept as written; a self-closed void element no longer shifts the following lines; XML uses no HTML lists.
   Whitespace may only change where it means nothing, and the result is compared with the original through DOMParser
   (HTML, XML), `Function` (scripts) and the CSSOM (CSS, styles); a result that would change the page, the text or the
   CSS is refused like the others. The changelog entry about the languages, the README and the instructions name the
   six languages.
+- Display modes, SVG and omitted end tags (AutoJs6 feedback-680 P39; design in `docs/development/ace-beautify.md`,
+  "Display modes" and "Omitted end tags"):
+  - Plain text files no longer show as another language (Q222). `session.setMode` loads a mode asynchronously and
+    keeps the mode in effect (plain text at first) until it arrives; the bridge compared the target with that mode, so
+    a `.txt` file (or any file without a display mode) whose path arrived while the page's first mode (JavaScript) or
+    the previous document's mode was still loading got no mode change and ended in the loading mode. On an API 33
+    emulator such a file showed as JavaScript with AutoJs6 completions and JavaScript keywords, but without the
+    language service (no worker, no diagnostics or hover), and the long line safety mode stayed in JavaScript the same
+    way. The bridge now compares with the pending mode (`$modeId`). The other languages keep their modes.
+  - `.html` / `.htm`, `.xml`, `.svg` and `.css` files show the HTML, XML and CSS modes of ace-builds 1.44.0 (Q219,
+    Q223; until now plain text). Highlighting only: no worker (none is shipped for them), no language service, no
+    AutoJs6 completion, signature help, hover or semantic highlighting, no snippet file (Q224); the modes' own folding,
+    comment toggling, matching tags, indentation, the colors of `<script>` and `<style>`, and the tag, attribute and
+    property names they complete stay. No file is added (P38 added the three modes).
+  - SVG is formatted as XML (Q220), with whole `<text>` elements (their whitespace is rendered) and text-only
+    `<style>` elements (ext/beautify adds a line break before `</style>`) kept as written.
+  - HTML that leaves out optional end tags (`<li>`, `<p>`, table cells and rows, `<option>` and the others the HTML
+    standard allows) is indented as if they were written (Q221: indentation only, no end tag is added). The plugin
+    infers where those elements end, puts end tags with names of its own into the copy that ext/beautify formats and
+    takes them out of the result; a document the rules do not cover is formatted as before, and HTML with all its end
+    tags gives the result of P38.
+  - The changelog gets a feature entry (highlighting) and two fix entries (omitted end tags, the display mode), and
+    the languages entry names SVG; the README (feature list, language table, instructions) names HTML, XML / SVG and
+    CSS.
 
 ## Validation
 
@@ -153,6 +177,23 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   sample with `??=`, `||=`, `&&=`, `**=`, `>>>=` and `|=` whole; the 6.8.0 release (6640) kept the code of both refused
   cases without a message and formatted the third. Details: AutoJs6
   `docs/feedback-680/evidence/p36.3-AVD_API_33-AVD_API_29-6642-6640-2026-11-27.md`.
+- Display modes, SVG and omitted end tags (P39, 2026-11-28, working tree on `0ea0f93`): `verify-ace-bridge.mjs` 72
+  tests (5 new: a document path that arrives while another mode is still loading, which fails on the page of
+  `0ea0f93`; HTML, XML, SVG and CSS in their modes without a worker or a language service, with their own folding,
+  comments, matching tags, indentation and keyword completions; the long line safety mode for them; the exact output
+  for omitted end tags; the documents that get none; the `p39-*` samples are judged on the five points into
+  `build/reports/beautify-p39/report.md`). The P38 report is byte for byte the one of `0ea0f93`. TypeScript check of
+  the 8 scripts, lock 78 / 74, `:app:testDebugUnitTest` 204 tests with 0 failures, `lintDebug` 0 errors,
+  `assembleDebug`, `assembleDebugAndroidTest`, `generate_markdown.py --check` and `.python/tests` passed. The new
+  `AceDocumentModeDeviceTest` (6 tests) and `AceBeautifyDeviceTest` (6 tests, all 26 `p38-*` / `p39-*` samples)
+  passed 12 / 12 on read-only AVD_API_33 (WebView 109) and 12 / 12 on AVD_API_29 (WebView 74); a build of `0ea0f93`
+  with the same test failed the plain text, switching and long line cases on both (plain text files showed as
+  JavaScript with AutoJs6 completions, a quick switch from plain text to `.py` and on to `.txt` showed Python, the
+  long line safety mode stayed in JavaScript). Light and dark screenshots of HTML, SVG and CSS are in the board notes
+  of AutoJs6 feedback-680 (`p39-screens/`). With AutoJs6 hosts on the API 33 emulator
+  (`tools/feedback-680/p36_ace_format_check.py`, now with an `svg` case): the 6.8.1 debug host 6642 and the 6.8.0
+  release formatted the JavaScript, HTML, XML and SVG samples (6642 showed the reasons of the two refused cases, 6.8.0
+  kept their code without a message, as before). Details: AutoJs6 `docs/feedback-680/evidence/p39-AVD_API_33-AVD_API_29-6642-6640-2026-11-28.md`.
 
 ## Final APKs
 

@@ -292,6 +292,12 @@ test("document paths route to Ace modes, deny by default", async () => {
             "a.js": "ace/mode/javascript",
             "a.mjs": "ace/mode/javascript",
             "a.cjs": "ace/mode/javascript",
+            // Highlighting only (AutoJs6 feedback-680 P39).
+            "a.html": "ace/mode/html",
+            "A.HTM": "ace/mode/html",
+            "a.xml": "ace/mode/xml",
+            "icon.svg": "ace/mode/xml",
+            "a.css": "ace/mode/css",
             "a.md": "ace/mode/text",
             "a.txt": "ace/mode/text",
             "Makefile": "ace/mode/text",
@@ -311,6 +317,9 @@ test("document paths route to Ace modes, deny by default", async () => {
             "ace/mode/java": true,
             "ace/mode/kotlin": true,
             "ace/mode/json": false,
+            "ace/mode/html": false,
+            "ace/mode/xml": false,
+            "ace/mode/css": false,
             "ace/mode/text": false,
         })) {
             assert.equal(routing.supportsStaticIndexMode(mode), supported, mode);
@@ -329,7 +338,8 @@ test("document paths route to Ace modes, deny by default", async () => {
 test("only Lua and JSON documents use an Ace worker", async () => {
     const page = await openEditor({ layout: false });
     try {
-        for (const [file, worker] of [["a.lua", true], ["a.js", false], ["a.json", true], ["a.py", false], ["a.ts", false]]) {
+        for (const [file, worker] of [["a.lua", true], ["a.js", false], ["a.json", true], ["a.py", false], ["a.ts", false],
+            ["a.html", false], ["a.json", true], ["a.css", false], ["a.xml", false], ["a.svg", false]]) {
             page.api.setDocumentPath(`/sdcard/Scripts/${file}`);
             await sleep(30);
             assert.equal(page.editor.session.getUseWorker(), worker, file);
@@ -2608,15 +2618,14 @@ test("beautify refuses a result that changes the code", async () => {
     }
 });
 
-test("beautify formats only JavaScript, TypeScript, JSON, HTML, XML and CSS documents", async () => {
+test("beautify formats only JavaScript, TypeScript, JSON, HTML, XML (SVG too) and CSS documents", async () => {
     const page = await openEditor({ layout: false });
     try {
         for (const [documentPath, modeId, text, label] of [
             ["/sdcard/Scripts/a.py", "ace/mode/python", "def f(x):\n    if x:\n        return x\n", ".py"],
             ["/sdcard/Scripts/a.lua", "ace/mode/lua", "if x then\n  y()\nend\n", ".lua"],
             ["/sdcard/Scripts/notes.txt", "ace/mode/text", "  a\n    b\n", ".txt"],
-            // Not among the languages of AutoJs6 feedback-680 P38 (HTML, XML, CSS).
-            ["/sdcard/Scripts/icon.svg", "ace/mode/text", "<svg>\n  <g/>\n</svg>\n", ".svg"],
+            ["/sdcard/Scripts/README.md", "ace/mode/text", "# a\n    b\n", ".md"],
         ]) {
             page.api.setDocumentPath(documentPath);
             page.api.setText(text);
@@ -2707,13 +2716,18 @@ test("beautify is undone in one step", async () => {
 //   d. formatting the result again changes nothing;
 //   e. the result still parses (XML with DOMParser, the scripts of HTML as JavaScript, CSS with the same rules).
 
-const MARKUP_KINDS = { ".html": "html", ".xml": "xml", ".css": "css" };
+// The p39-* samples (AutoJs6 feedback-680 P39: HTML that leaves out optional end tags, SVG) go the same way into
+// build/reports/beautify-p39/report.md.
+const MARKUP_KINDS = { ".html": "html", ".xml": "xml", ".svg": "xml", ".css": "css" };
 const MARKUP_MODES = { html: "ace/mode/html", xml: "ace/mode/xml", css: "ace/mode/css" };
-const P38_REPORT = path.join(REPOSITORY_ROOT, "build", "reports", "beautify-p38", "report.md");
+const MARKUP_REPORTS = {
+    "p38-": path.join(REPOSITORY_ROOT, "build", "reports", "beautify-p38", "report.md"),
+    "p39-": path.join(REPOSITORY_ROOT, "build", "reports", "beautify-p39", "report.md"),
+};
 
-function markupSamples(refused) {
+function markupSamples(refused, prefix = "p38-") {
     return fs.readdirSync(BEAUTIFY_SAMPLES)
-        .filter((name) => name.startsWith("p38-") && name.includes("-refused-") === refused)
+        .filter((name) => name.startsWith(prefix) && name.includes("-refused-") === refused)
         .sort();
 }
 
@@ -2867,15 +2881,18 @@ function fence(text) {
     return "```\n" + text.replace(/```/g, "` ` `") + "\n```";
 }
 
-test("beautify formats the HTML, XML and CSS samples and keeps what must stay as written", async () => {
+for (const [prefix, title, kinds, least] of [
+    ["p38-", "HTML, XML and CSS samples (feedback-680 P38)", ["css", "html", "xml"], 6],
+    ["p39-", "HTML without optional end tags and SVG samples (feedback-680 P39)", ["html", "xml"], 3],
+]) test(`beautify formats the ${prefix}* samples and keeps what must stay as written`, async () => {
     const page = await openEditor({ layout: false });
     const rows = [];
     const outputs = [];
     try {
-        const names = markupSamples(false);
-        assert.deepEqual(names.map(markupKind).filter((kind, index, all) => all.indexOf(kind) === index).sort(), ["css", "html", "xml"]);
-        for (const kind of ["html", "xml", "css"]) {
-            assert.ok(names.filter((name) => markupKind(name) === kind).length >= 6, kind);
+        const names = markupSamples(false, prefix);
+        assert.deepEqual(names.map(markupKind).filter((kind, index, all) => all.indexOf(kind) === index).sort(), kinds);
+        for (const kind of kinds) {
+            assert.ok(names.filter((name) => markupKind(name) === kind).length >= least, kind);
         }
         for (const name of names) {
             const kind = markupKind(name);
@@ -2889,8 +2906,8 @@ test("beautify formats the HTML, XML and CSS samples and keeps what must stay as
             // jsdom has no constructable style sheets; CSS with @import is not put into a <style> element (it would load).
             const skippable = kind === "css" && /@import/i.test(original);
             assert.equal(result.report.syntaxCheck, skippable ? "skipped" : "passed", `${name}: ${result.report.syntaxSkipReason}`);
-            // The editor still shows the file as plain text; the mode was loaded for formatting only.
-            assert.equal(result.mode, "ace/mode/text", name);
+            // The editor shows the file in its mode (P39); formatting does not change it.
+            assert.equal(result.mode, MARKUP_MODES[kind], name);
             const again = await formatDocument(page, documentPath, result.text);
             assert.equal(again.report.outcome, "unchanged", name);
             const plugin = judge(page, original, result.text, again.text, kind);
@@ -2899,22 +2916,24 @@ test("beautify formats the HTML, XML and CSS samples and keeps what must stay as
             const upstream = upstreamBeautify(page, original, kind);
             const upstreamJudged = judge(page, original, upstream, upstreamBeautify(page, upstream, kind), kind);
             const marks = (judged) => ["a", "b", "c", "d", "e"].map((key) => (judged[key] ? "y" : "**n**")).join(" ");
-            rows.push(`| ${name} | ${marks(upstreamJudged)} | ${marks(plugin)} | ${result.report.kept} | ${result.report.syntaxCheck} |`);
+            const inferred = prefix === "p38-" ? "" : ` ${result.report.impliedEnds} |`;
+            rows.push(`| ${name} | ${marks(upstreamJudged)} | ${marks(plugin)} | ${result.report.kept} | ${result.report.syntaxCheck} |${inferred}`);
             outputs.push(`### ${name}\n\next/beautify alone:\n\n${fence(upstream)}\n\nPlugin:\n\n${fence(result.text)}`);
             if (["p38-h02-pre-textarea.html", "p38-x02-strings.xml", "p38-x03-cdata-comments.xml"].includes(name)) {
                 // Why the kept parts are needed: ext/beautify alone re-indents them (T23).
                 assert.equal(upstreamJudged.b, false, `${name}: ext/beautify alone keeps it now`);
             }
         }
-        fs.mkdirSync(path.dirname(P38_REPORT), { recursive: true });
-        fs.writeFileSync(P38_REPORT, [
-            "# Format code: HTML, XML and CSS samples (feedback-680 P38)",
+        fs.mkdirSync(path.dirname(MARKUP_REPORTS[prefix]), { recursive: true });
+        fs.writeFileSync(MARKUP_REPORTS[prefix], [
+            `# Format code: ${title}`,
             "",
             "a: same non-whitespace characters, b: kept parts as written, c: readable, d: formatting again changes nothing, " +
                 "e: still parses. y = yes, **n** = no.",
             "",
-            "| Sample | ext/beautify alone (a b c d e) | Plugin (a b c d e) | Kept spans | Syntax check (plugin) |",
-            "| --- | --- | --- | --- | --- |",
+            "| Sample | ext/beautify alone (a b c d e) | Plugin (a b c d e) | Kept spans | Syntax check (plugin) |" +
+                (prefix === "p38-" ? "" : " Inferred end tags |"),
+            "| --- | --- | --- | --- | --- |" + (prefix === "p38-" ? "" : " --- |"),
             ...rows,
             "",
             ...outputs,
@@ -2972,6 +2991,208 @@ test("beautify keeps the depth after a self-closed void element and uses no HTML
             const result = await formatDocument(page, documentPath, text);
             assert.deepEqual(result.errors, [], documentPath);
             assert.equal(result.text, expected, documentPath);
+        }
+    } finally {
+        page.close();
+    }
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Display modes and omitted end tags (AutoJs6 feedback-680 P39)
+
+function moduleLoaded(page, id) {
+    try {
+        return !!page.window.ace.require(id);
+    } catch (error) {
+        return false;
+    }
+}
+
+async function waitForModule(page, id) {
+    const deadline = Date.now() + READY_TIMEOUT_MS;
+    while (!moduleLoaded(page, id)) {
+        if (Date.now() > deadline) throw new Error(`${id} was not loaded`);
+        await sleep(20);
+    }
+}
+
+// The AutoJs6 static completions the page offers at the end of the first line.
+function staticCompletionsAt(page, row, column) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("no static completions")), READY_TIMEOUT_MS);
+        page.window.AutoJsAceCompleter.getActiveCompleter().getCompletions(page.editor, page.editor.session,
+            { row, column }, "", (error, items) => {
+                clearTimeout(timer);
+                resolve((items || []).map((item) => item.caption || item.value));
+            });
+    });
+}
+
+test("a document path that arrives while another mode is still loading gets its own mode", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        page.api.setDocumentPath("/sdcard/Scripts/start.js");
+        await waitForMode(page, "ace/mode/javascript");
+        page.api.setDocumentPath("/sdcard/Scripts/notes.txt");
+        assert.equal(page.editor.session.getMode().$id, "ace/mode/text");
+        // Neither mode has loaded yet: the next path arrives while its file loads (on a device the page's first mode,
+        // JavaScript, was still loading when the document's path arrived, and then took over; Q222).
+        for (const [loading, file] of [["python", "a.py"], ["css", "a.css"]]) {
+            assert.equal(moduleLoaded(page, `ace/mode/${loading}`), false, loading);
+            page.api.setDocumentPath(`/sdcard/Scripts/${file}`);
+            page.api.setDocumentPath("/sdcard/Scripts/notes.txt");
+            await waitForModule(page, `ace/mode/${loading}`);
+            await sleep(50);
+            assert.equal(page.editor.session.getMode().$id, "ace/mode/text", loading);
+            assert.equal(page.editor.session.$modeId, "ace/mode/text", loading);
+        }
+    } finally {
+        page.close();
+    }
+});
+
+test("HTML, XML, SVG and CSS documents show their modes without a worker or a language service", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        const routing = page.window.AutoJsAceLanguageRouting;
+        for (const [file, modeId, text, comment, enterAt, indented] of [
+            ["page.html", "ace/mode/html", "<div>\n<script>\nfiles.\n</script>\n</div>\n", "<!--", [0, 5], "    "],
+            ["page.htm", "ace/mode/html", "<ul>\n<li>files.</li>\n</ul>\n", "<!--", [0, 4], "    "],
+            ["layout.xml", "ace/mode/xml", "<vertical>\n<text text=\"files.\"/>\n</vertical>\n", "<!--", [0, 10], "    "],
+            ["icon.svg", "ace/mode/xml", "<svg xmlns=\"http://www.w3.org/2000/svg\">\n<text>files.</text>\n</svg>\n", "<!--",
+                [0, 40], "    "],
+            ["style.css", "ace/mode/css", "a {\ncolor: red;\n}\n", "/*", [0, 3], "    "],
+        ]) {
+            page.errors.length = 0;
+            page.api.setDocumentPath(`/sdcard/Scripts/${file}`);
+            page.api.setText(text);
+            await waitForMode(page, modeId);
+            await sleep(30);
+            const session = page.editor.session;
+            assert.equal(session.getUseWorker(), false, file);
+            assert.equal(session.$worker || null, null, file);
+            assert.equal(routing.languageIdForSession(session), "text", file);
+            const offered = await staticCompletionsAt(page, 1, session.getLine(1).indexOf("files.") + 6);
+            assert.equal(offered.length, 0, `${file}: ${JSON.stringify(offered)}`);
+            assert.equal(String((page.api.getLspState() || {}).semanticLanguage || ""), "", file);
+            // What the mode itself does: folding, comments, matching tags, indentation on Enter.
+            assert.equal(session.getFoldWidget(0), "start", file);
+            page.editor.clearSelection();
+            page.editor.moveCursorTo(0, 0);
+            page.editor.toggleCommentLines();
+            assert.ok(session.getLine(0).trim().startsWith(comment), `${file}: ${session.getLine(0)}`);
+            page.editor.undo();
+            assert.equal(page.api.getText(), text, file);
+            if (modeId !== "ace/mode/css") {
+                assert.ok(session.getMatchingTags({ row: 0, column: 2 }), `${file}: no matching tag`);
+            }
+            page.editor.moveCursorTo(enterAt[0], enterAt[1]);
+            page.editor.insert("\n");
+            assert.equal(session.getLine(enterAt[0] + 1).slice(0, indented.length), indented, `${file}: ${session.getLine(1)}`);
+            page.editor.undo();
+            assert.deepEqual(page.errors, [], file);
+        }
+        // HTML: a script is coloured as JavaScript, still without the JavaScript language service.
+        page.api.setDocumentPath("/sdcard/Scripts/page.html");
+        page.api.setText("<script>\nvar a = 1;\n</script>\n");
+        await waitForMode(page, "ace/mode/html");
+        page.editor.session.getTokens(0); // the tokens of a row start from the state the row before ends in
+        const types = page.editor.session.getTokens(1).map((token) => token.type);
+        assert.ok(types.includes("storage.type"), types.join(" "));
+        assert.equal(routing.languageIdForSession(page.editor.session), "text");
+        // The words the modes know themselves (tag and attribute names, CSS properties) come through Ace's keyword
+        // completer; the XML mode knows none.
+        const keywords = page.window.ace.require("ace/ext/language_tools").keyWordCompleter;
+        for (const [file, modeId, text, row, prefix, expected] of [
+            ["page.html", "ace/mode/html", "<di\n", 0, "di", "div"],
+            ["style.css", "ace/mode/css", "a {\n    col\n}\n", 1, "col", "color"],
+            ["layout.xml", "ace/mode/xml", "<ve\n", 0, "ve", null],
+        ]) {
+            page.api.setDocumentPath(`/sdcard/Scripts/${file}`);
+            page.api.setText(text);
+            await waitForMode(page, modeId);
+            for (let index = 0; index <= row; index++) {
+                page.editor.session.getTokens(index); // the CSS completions read the row's state (inside a rule)
+            }
+            const column = page.editor.session.getLine(row).length;
+            const words = await new Promise((resolve) => keywords.getCompletions(page.editor, page.editor.session,
+                { row, column }, prefix, (error, items) => resolve((items || []).map((item) => item.caption || item.value))));
+            if (expected) {
+                assert.ok(words.includes(expected), `${file}: ${words.slice(0, 20).join(" ")}`);
+            } else {
+                assert.equal(words.length, 0, `${file}: ${words.join(" ")}`);
+            }
+        }
+    } finally {
+        page.close();
+    }
+});
+
+test("the long line safety mode shows HTML and CSS as plain text and restores their modes", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        for (const [file, modeId] of [["a.html", "ace/mode/html"], ["a.css", "ace/mode/css"]]) {
+            page.api.setDocumentPath(`/sdcard/Scripts/${file}`);
+            page.api.setText("x", false, true);
+            await sleep(30);
+            assert.equal(page.editor.session.getMode().$id, "ace/mode/text", file);
+            assert.equal(page.editor.session.getUseWorker(), false, file);
+            page.api.setText("y", false, false);
+            await waitForMode(page, modeId);
+            assert.equal(page.editor.session.getUseWorker(), false, file);
+        }
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify indents HTML that leaves out optional end tags as if they were written, and adds none", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        for (const [label, text, expected] of [
+            ["lists", "<ul>\n<li>One\n<li>Two\n<ul>\n<li>Two A\n</ul>\n<li>Three\n</ul>\n<p>After</p>\n",
+                "<ul>\n    <li>One\n    <li>Two\n        <ul>\n            <li>Two A\n        </ul>\n    <li>Three\n</ul>\n<p>\n    After\n</p>"],
+            ["table", "<table>\n<tr><td>a<td>b\n<tr><td>c<td>d\n</table>\n<div>x</div>\n",
+                "<table>\n    <tr><td>a<td>b\n    <tr><td>c<td>d\n</table>\n<div>\n    x\n</div>"],
+            ["paragraphs", "<div>\n<p>One\n<p>Two\n<div>Block</div>\n</div>\n<span>end</span>\n",
+                "<div>\n    <p>\n        One\n    <p>\n        Two\n    <div>\n        Block\n    </div>\n</div>\n<span>end</span>"],
+            ["pre", "<ul>\n<li>Code:\n<pre>\n  a\n    b\n</pre>\n<li>Next\n</ul>\n",
+                "<ul>\n    <li>Code:\n        <pre>\n  a\n    b\n</pre>\n    <li>Next\n</ul>"],
+        ]) {
+            const documentPath = `/sdcard/Scripts/${label}.html`;
+            const result = await formatDocument(page, documentPath, text);
+            assert.deepEqual(result.errors, [], label);
+            assert.equal(result.text, expected, label);
+            assert.ok(result.report.impliedEnds > 0, label);
+            assert.equal(result.report.impliedEndsSkipped, "", label);
+            assert.equal(nonWhitespace(result.text), nonWhitespace(text), label);
+            const again = await formatDocument(page, documentPath, result.text);
+            assert.equal(again.report.outcome, "unchanged", label);
+        }
+    } finally {
+        page.close();
+    }
+});
+
+test("beautify infers no end tag where the rules do not cover the document and formats it as before", async () => {
+    const page = await openEditor({ layout: false });
+    try {
+        for (const [label, text, skipped] of [
+            ["left-open", "<ul>\n<li><span>a\n<li>b\n</ul>\n", "<span> is left open inside <ul>"],
+            ["stray", "<div>\n</p>\n<li>a\n</div>\n", "</p> ends no open element"],
+            ["anchor", "<a href=\"x\">\n<p>text\n</a>\n", "<p> is left open inside <a>"],
+        ]) {
+            const result = await formatDocument(page, `/sdcard/Scripts/${label}.html`, text);
+            assert.deepEqual(result.errors, [], label);
+            assert.ok(["applied", "unchanged"].includes(result.report.outcome), label);
+            assert.equal(result.report.impliedEnds, 0, label);
+            // impliedEnds 0: the formatting of P38, without inferred end tags.
+            assert.equal(result.report.impliedEndsSkipped, skipped, label);
+        }
+        // HTML with every end tag written infers nothing.
+        for (const name of markupSamples(false).filter((name) => markupKind(name) === "html")) {
+            const result = await formatDocument(page, `/sdcard/Scripts/${name}`, beautifySample(name));
+            assert.equal(result.report.impliedEnds, 0, name);
         }
     } finally {
         page.close();

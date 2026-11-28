@@ -31,9 +31,11 @@ import org.junit.runner.RunWith
  * - AutoJs6 feedback-680 P38: every HTML, XML and CSS sample (p38-*) is formatted with the same non-whitespace
  *   characters, the parts that must stay as written unchanged as this WebView reads them (beautify-kept-parts.js), at
  *   least one indented line, the check passed and a second run that changes nothing, and the editor's mode as it was
- *   (formatting picks the mode by extension and never sets one; the page should show these files as plain text, but a
- *   race in applyDocumentAceMode, there since 2.50.0, can leave it in JavaScript: AutoJs6 feedback-680 Q222). The
- *   three p38-*-refused-* samples are refused with the text, the cursor and the history kept and the localized reason.
+ *   (formatting never sets one). The three p38-*-refused-* samples are refused with the text, the cursor and the
+ *   history kept and the localized reason.
+ * - AutoJs6 feedback-680 P39: the p39-* samples go the same way: HTML that leaves out optional end tags (its
+ *   indentation no longer grows with every such element) and SVG, formatted as XML. The editor shows each of these
+ *   files in its mode (html, xml, css) before and after formatting (AceDocumentModeDeviceTest checks the modes).
  *
  * The page can be busy for many seconds on a loaded emulator (the language service builds its first program in the
  * page), so the page calls here wait up to [PAGE_TIMEOUT_S] seconds. Each case logs one line under the tag
@@ -198,12 +200,14 @@ class AceBeautifyDeviceTest {
     @Test
     fun everyMarkupSampleKeepsWhatMustStayAndFormatsOnce() {
         val failures = mutableListOf<String>()
-        for (kind in MARKUP_KINDS) {
-            val names = sampleNames(".$kind").filter { it.startsWith("p38-") && !it.contains("-refused-") }
-            assertTrue("$kind: ${names.joinToString()}", names.size >= 6)
+        for ((extension, kind) in MARKUP_KINDS) {
+            val names = sampleNames(".$extension").filter { (it.startsWith("p38-") || it.startsWith("p39-")) && !it.contains("-refused-") }
+            assertTrue("$extension: ${names.joinToString()}", names.size >= if (extension == "svg") 3 else 6)
             val host = RecordingHost()
-            open("", markupPath(kind), host).use { harness ->
+            open("", markupPath(extension), host).use { harness ->
                 val webView = webViewLabel(harness)
+                val shown = MARKUP_MODES.getValue(kind)
+                assertTrue("$extension shows ${modeId(harness)}", harness.waitFor(30_000L) { modeId(harness) == shown })
                 for (name in names) {
                     setText(harness, sample(name))
                     val before = text(harness)
@@ -229,9 +233,11 @@ class AceBeautifyDeviceTest {
                     if (syntaxCheck != "passed" && !importSkipped) problems += "syntax check $syntaxCheck"
                     val mode = modeId(harness)
                     if (mode != modeBefore) problems += "the editor's mode changed from $modeBefore to $mode"
+                    if (mode != shown) problems += "the editor shows $mode"
                     val detail = "outcome=$outcome again=${again?.optString("outcome")} syntaxCheck=$syntaxCheck " +
                         "parser=${report?.optString("syntaxParser")} kept=${report?.optInt("kept")} " +
-                        "parts=${keptBefore.length()} lines=${before.lines().size}->${after.lines().size} " +
+                        "parts=${keptBefore.length()} implied=${report?.optInt("impliedEnds")} " +
+                        "lines=${before.lines().size}->${after.lines().size} " +
                         "formatMs=${report?.optInt("formatMs")} checkMs=${report?.optInt("checkMs")} " +
                         "skip=${report?.optString("syntaxSkipReason")?.take(90)} mode=$mode webView=$webView"
                     log(problems.isEmpty(), name, if (problems.isEmpty()) detail else "${problems.joinToString("; ")}; $detail")
@@ -247,7 +253,10 @@ class AceBeautifyDeviceTest {
         val failures = mutableListOf<String>()
         for ((name, pageMessage) in REFUSED_MARKUP) {
             val host = RecordingHost()
-            open(sample(name), markupPath(name.substringAfterLast('.')), host).use { harness ->
+            val extension = name.substringAfterLast('.')
+            open(sample(name), markupPath(extension), host).use { harness ->
+                val shown = MARKUP_MODES.getValue(MARKUP_KINDS.getValue(extension))
+                harness.waitFor(30_000L) { modeId(harness) == shown }
                 val before = text(harness)
                 val modeBefore = modeId(harness)
                 harness.evaluate("window.editor.clearSelection(), window.editor.moveCursorTo(0, 2), true", PAGE_TIMEOUT_S)
@@ -372,7 +381,9 @@ class AceBeautifyDeviceTest {
         const val PAGE_TIMEOUT_S = 120L
         const val KEPT_PARTS = "beautify-kept-parts.js"
 
-        val MARKUP_KINDS = listOf("html", "xml", "css")
+        /** File extension -> the kind of keptParts (beautify-kept-parts.js); SVG is XML (P39). */
+        val MARKUP_KINDS = linkedMapOf("html" to "html", "xml" to "xml", "svg" to "xml", "css" to "css")
+        val MARKUP_MODES = mapOf("html" to "ace/mode/html", "xml" to "ace/mode/xml", "css" to "ace/mode/css")
         val WHITESPACE = Regex("""\s+""")
         val INDENTED = Regex("""^\s+\S.*""")
 

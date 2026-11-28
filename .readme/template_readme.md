@@ -62,6 +62,9 @@
 | Lua | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_yes }} |
 | Java | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_single_file_diagnostics }} |
 | Kotlin | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_p2_plus }} | {{ text_support_no }} |
+| HTML | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_no }} | {{ text_support_no }} | {{ text_support_no }} |
+| XML / SVG | {{ text_support_yes }} | {{ text_support_no }} | {{ text_support_no }} | {{ text_support_no }} | {{ text_support_no }} |
+| CSS | {{ text_support_yes }} | {{ text_support_yes }} | {{ text_support_no }} | {{ text_support_no }} | {{ text_support_no }} |
 
 {{ p_programming_language_support_note }}.
 

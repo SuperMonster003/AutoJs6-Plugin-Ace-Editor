@@ -10,7 +10,7 @@
   "features": [
     "提供插件 ID `ace-editor`, 引擎 `editor` 和变体 `ace`, 支持通过 `org.autojs.plugin.INFO` 与 `org.autojs.plugin.EDITOR` 发现.",
     "使用 Editor API 契约 7, 需要 AutoJs6 构建 5352 及以上和 Android API 24 及以上.",
-    "支持文本编辑, 撤销/重做, 搜索替换, 正则与整词查找, 光标/选区导航, 行操作, 断点, 注释切换和代码格式化 (JavaScript, TypeScript, JSON, HTML, XML 与 CSS).",
+    "支持文本编辑, 撤销/重做, 搜索替换, 正则与整词查找, 光标/选区导航, 行操作, 断点, 注释切换和代码格式化 (JavaScript, TypeScript, JSON, HTML, XML, SVG 与 CSS).",
     "编辑器支持 \"编辑 > 折叠 > 全部展开/全部折叠\", 对整个文档的代码块生效, 支持嵌套折叠和只读文档, 保持文本, 选区及撤销历史不变.",
     "长按行号 (使用鼠标时右键点击行号) 打开 AutoJs6 的断点菜单, 可添加断点, 条件断点与日志点, 或编辑, 启用/停用与移除已有断点; 需要 AutoJs6 6.8.1, 更早的版本中长按行号不做任何操作.",
     "基于 Ace 1.44.0; 点击, 双击/长按选词, 拖动光标与选区手柄, 惯性滚动, 双指缩放和拖拽放大镜等触摸操作由插件自己的移动端覆盖层提供.",
@@ -36,7 +36,7 @@
   "text_support_syntax_only": "仅语法诊断",
   "text_support_p2_plus": "P2+",
   "text_support_single_file_diagnostics": "单文件诊断",
-  "p_programming_language_support_note": "Python 默认使用完全离线的 Pyright 1.1.413 Worker 和 Python 3.12 标准库存根; 老 WebView 不兼容或运行失败时会静默降级至 P2. Lua 在 arm64-v8a, armeabi-v7a 与 x86_64 默认使用完全离线的 LuaLS 3.18.2 伴生进程; 原生运行时不可用或故障时会静默降级至 P2. Java 将相互隔离的标准库与当前文档 P2 补全和 ECJ 单文件诊断结合. Kotlin 提供 P2+ 补全, 但没有语义 Provider. Rhino 脚本的 `class` 语法 (含继承 Java 类) 需要 AutoJs6 6.8.0 及以上版本运行. async 函数, async 生成器与 `for await` 的版本要求相同",
+  "p_programming_language_support_note": "Python 默认使用完全离线的 Pyright 1.1.413 Worker 和 Python 3.12 标准库存根; 老 WebView 不兼容或运行失败时会静默降级至 P2. Lua 在 arm64-v8a, armeabi-v7a 与 x86_64 默认使用完全离线的 LuaLS 3.18.2 伴生进程; 原生运行时不可用或故障时会静默降级至 P2. Java 将相互隔离的标准库与当前文档 P2 补全和 ECJ 单文件诊断结合. Kotlin 提供 P2+ 补全, 但没有语义 Provider. Rhino 脚本的 `class` 语法 (含继承 Java 类) 需要 AutoJs6 6.8.0 及以上版本运行. async 函数, async 生成器与 `for await` 的版本要求相同. HTML, XML (含 SVG) 与 CSS 只提供语法高亮与 Ace 模式自带的补全 (HTML 的标签名与属性名, CSS 的属性名); HTML 中的脚本按 JavaScript 着色, 但没有 JavaScript 的补全与诊断",
   "p_language_settings": "AutoJs6 的代码编辑器设置会展示同一份 9-mode 矩阵. 全局 LSP 开关控制所有语义服务, TypeScript/JavaScript, Python, Lua 与 Java 另有逐语言开关; Kotlin 保持可见但不可启用. 文件类型列表最先作为白名单判断: 移除已识别后缀会关闭该语言的语义, 添加自定义后缀只允许文件进入 LSP 路径, 不会把它重新识别为其他语言或创建语义 Provider",
   "h3_build": "构建",
   "p_build_requirements": "需要 JDK 17 或更高版本和 Android SDK 37, 使用项目自带的 Gradle Wrapper",
@@ -76,10 +76,10 @@
   ],
   "instruction_h3_features": "主要功能",
   "instruction_features": [
-    "**编辑**: 撤销与重做, 查找替换 (支持正则与整词), 行操作, 注释切换, 代码格式化 (JavaScript, TypeScript, JSON, HTML, XML 与 CSS) 与代码折叠.",
+    "**编辑**: 撤销与重做, 查找替换 (支持正则与整词), 行操作, 注释切换, 代码格式化 (JavaScript, TypeScript, JSON, HTML, XML, SVG 与 CSS) 与代码折叠.",
     "**触屏操作**: 点按, 双击或长按选词, 拖动光标与选区手柄, 惯性滚动与双指缩放; 拖拽放大镜默认关闭, 可在设置中开启.",
     "**智能提示**: 内置 JavaScript / TypeScript 语言服务与 AutoJs6 类型声明, 提供补全, 悬停说明, 诊断与签名帮助; JSON 文件提供语法诊断.",
-    "**其他语言**: Python 与 Lua 提供离线的补全, 诊断与定义跳转; Java 与 Kotlin 提供补全, Java 另有单文件诊断.",
+    "**其他语言**: Python 与 Lua 提供离线的补全, 诊断与定义跳转; Java 与 Kotlin 提供补全, Java 另有单文件诊断; HTML, XML, SVG 与 CSS 提供语法高亮.",
     "**断点**: 长按行号 (使用鼠标时右键点击行号) 打开 AutoJs6 的断点菜单, 需要 AutoJs6 6.8.1 或更高版本.",
     "**外观与字体**: 主题, 字号与编辑器字体在 AutoJs6 的 \"代码编辑器设置\" 中调整, 字体可以下载与删除.",
     "**大文件**: 大文本分块加载, 超长行使用轻量模式; Ace 无法运行时 AutoJs6 自动改用 JsDroidEditor 并提示."

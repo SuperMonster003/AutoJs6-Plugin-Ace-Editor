@@ -8,10 +8,10 @@ Ace Editor fournit à AutoJs6 un éditeur de code basé sur Ace, avec des servic
 
 ### Fonctionnalités principales
 
-- **Édition**: annuler et rétablir, rechercher et remplacer (expressions régulières et mots entiers), opérations sur les lignes, commentaires, formatage du code (JavaScript, TypeScript, JSON, HTML, XML et CSS) et repli du code.
+- **Édition**: annuler et rétablir, rechercher et remplacer (expressions régulières et mots entiers), opérations sur les lignes, commentaires, formatage du code (JavaScript, TypeScript, JSON, HTML, XML, SVG et CSS) et repli du code.
 - **Gestes tactiles**: toucher, toucher deux fois ou appui long pour sélectionner un mot, déplacement du curseur et des poignées de sélection, défilement inertiel et zoom à deux doigts; la loupe de glissement est désactivée par défaut et s'active dans les paramètres.
 - **Aide au code**: les services de langage JavaScript / TypeScript intégrés et les déclarations de types d'AutoJs6 fournissent complétion, infobulles, diagnostics et aide à la signature; les fichiers JSON ont des diagnostics de syntaxe.
-- **Autres langages**: Python et Lua offrent complétion, diagnostics et accès à la définition hors ligne; Java et Kotlin offrent la complétion, et Java aussi des diagnostics par fichier.
+- **Autres langages**: Python et Lua offrent complétion, diagnostics et accès à la définition hors ligne; Java et Kotlin offrent la complétion, et Java aussi des diagnostics par fichier; HTML, XML, SVG et CSS ont la coloration syntaxique.
 - **Points d'arrêt**: un appui long sur un numéro de ligne (clic droit avec une souris) ouvre le menu des points d'arrêt d'AutoJs6, ce qui nécessite AutoJs6 6.8.1 ou version ultérieure.
 - **Apparence et polices**: le thème, la taille du texte et la police de l'éditeur se règlent dans "Paramètres de l'éditeur de code" d'AutoJs6, et les polices peuvent être téléchargées et supprimées.
 - **Gros fichiers**: les grands textes se chargent par blocs et les lignes très longues utilisent un mode allégé; si Ace ne peut pas fonctionner, AutoJs6 passe à JsDroidEditor et le signale.

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+<title>Text  sample</title>
+<g font-family="sans-serif" font-size="12">
+<text x="10" y="20">Hello <tspan font-weight="bold">AutoJs6</tspan>!</text>
+<text x="10" y="40" xml:space="preserve">  two   spaces  <tspan>kept</tspan></text>
+<text x="10" y="60"><tspan>a</tspan>
+<tspan>b</tspan></text>
+<text x="10" y="80">
+<tspan x="10">first line</tspan>
+<tspan x="10" dy="14">second line</tspan>
+</text>
+</g>
+</svg>

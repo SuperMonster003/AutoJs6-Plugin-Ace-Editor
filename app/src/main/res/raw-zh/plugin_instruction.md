@@ -8,10 +8,10 @@ Ace Editor 为 AutoJs6 提供基于 Ace 的代码编辑器, 带有补全, 诊断
 
 ### 主要功能
 
-- **编辑**: 撤销与重做, 查找替换 (支持正则与整词), 行操作, 注释切换, 代码格式化 (JavaScript, TypeScript, JSON, HTML, XML 与 CSS) 与代码折叠.
+- **编辑**: 撤销与重做, 查找替换 (支持正则与整词), 行操作, 注释切换, 代码格式化 (JavaScript, TypeScript, JSON, HTML, XML, SVG 与 CSS) 与代码折叠.
 - **触屏操作**: 点按, 双击或长按选词, 拖动光标与选区手柄, 惯性滚动与双指缩放; 拖拽放大镜默认关闭, 可在设置中开启.
 - **智能提示**: 内置 JavaScript / TypeScript 语言服务与 AutoJs6 类型声明, 提供补全, 悬停说明, 诊断与签名帮助; JSON 文件提供语法诊断.
-- **其他语言**: Python 与 Lua 提供离线的补全, 诊断与定义跳转; Java 与 Kotlin 提供补全, Java 另有单文件诊断.
+- **其他语言**: Python 与 Lua 提供离线的补全, 诊断与定义跳转; Java 与 Kotlin 提供补全, Java 另有单文件诊断; HTML, XML, SVG 与 CSS 提供语法高亮.
 - **断点**: 长按行号 (使用鼠标时右键点击行号) 打开 AutoJs6 的断点菜单, 需要 AutoJs6 6.8.1 或更高版本.
 - **外观与字体**: 主题, 字号与编辑器字体在 AutoJs6 的 "代码编辑器设置" 中调整, 字体可以下载与删除.
 - **大文件**: 大文本分块加载, 超长行使用轻量模式; Ace 无法运行时 AutoJs6 自动改用 JsDroidEditor 并提示.

@@ -5,10 +5,11 @@
     // ace-builds (Roadmap-Ace-1.44.0.md X-2); this script runs it on a scratch session and checks the result before the
     // bridge puts it into the document:
     //
-    // 1. Only JavaScript, JSX, TypeScript, TSX, JSON, HTML, XML and CSS are formatted. ext/beautify re-indents by braces,
-    //    so it removes the indentation of Python (which changes the program), Lua and plain text. The editor shows
-    //    HTML, XML and CSS files as plain text; their modes are loaded for formatting only (feedback-680 P38, see
-    //    "Markup and CSS" below for what is kept and checked there).
+    // 1. Only JavaScript, JSX, TypeScript, TSX, JSON, HTML, XML (SVG files too) and CSS are formatted. ext/beautify
+    //    re-indents by braces, so it removes the indentation of Python (which changes the program), Lua and plain text.
+    //    The mode is the one the bridge picks for the document's path (feedback-680 P38 added HTML, XML and CSS, see
+    //    "Markup and CSS" below for what is kept and checked there; P39 shows these files in their modes and infers the
+    //    end tags that HTML lets a document leave out, see "Omitted end tags").
     // 2. Template literals are kept verbatim. ext/beautify trims and re-indents every row it starts, which rewrites
     //    the content of a multi-line template (2.50.0 removed its leading indentation). Each template literal, from its
     //    opening to its closing backtick with every ${} inside, is replaced by a string placeholder before formatting
@@ -41,14 +42,6 @@
         "ace/mode/html": "html",
         "ace/mode/xml": "xml",
         "ace/mode/css": "css"
-    };
-
-    // Documents that the editor shows as plain text but formats with a language mode (by file extension).
-    var MODES_BY_EXTENSION = {
-        ".html": "ace/mode/html",
-        ".htm": "ace/mode/html",
-        ".xml": "ace/mode/xml",
-        ".css": "ace/mode/css"
     };
 
     // Multi-character JavaScript punctuators, longest first, for joining split operator tokens and for the token check.
@@ -329,9 +322,23 @@
     // Replaces each span { start, end, before, after } (sorted, not overlapping) by before + a unique word + after, so
     // that ext/beautify formats the code around it and never sees its lines. Template literals become string
     // placeholders ("..."), kept parts of HTML / XML / CSS placeholders that their tokenizers read the same way.
-    function protectSpans(text, spans, prefix) {
+    // Replaces each span by a placeholder. `insertions` (optional, [{ at, text }] sorted by offset) are put into the
+    // copy at offsets of `text` outside the spans; null when one falls inside a span.
+    function protectSpans(text, spans, prefix, insertions) {
+        insertions = insertions || [];
+        var next = 0;
+        function slice(from, to) {
+            var out = "";
+            var position = from;
+            while (next < insertions.length && insertions[next].at <= to) {
+                out += text.slice(position, insertions[next].at) + insertions[next].text;
+                position = insertions[next].at;
+                next++;
+            }
+            return out + text.slice(position, to);
+        }
         if (!spans.length) {
-            return { text: text, marker: "", placeholders: [], originals: [] };
+            return { text: slice(0, text.length), marker: "", placeholders: [], originals: [] };
         }
         var marker;
         do {
@@ -341,15 +348,19 @@
         var placeholders = [];
         var originals = [];
         var last = 0;
-        spans.forEach(function(span, index) {
+        for (var index = 0; index < spans.length; index++) {
+            var span = spans[index];
             var placeholder = (span.before || "") + marker + index + "__" + (span.after || "");
-            parts.push(text.slice(last, span.start));
+            parts.push(slice(last, span.start));
+            if (next < insertions.length && insertions[next].at < span.end) {
+                return null;
+            }
             parts.push(placeholder);
             placeholders.push(placeholder);
             originals.push(text.slice(span.start, span.end));
             last = span.end;
-        });
-        parts.push(text.slice(last));
+        }
+        parts.push(slice(last, text.length));
         return { text: parts.join(""), marker: marker, placeholders: placeholders, originals: originals };
     }
 
@@ -975,12 +986,35 @@
         return result;
     }
 
+    function localName(name) {
+        return name.slice(name.indexOf(":") + 1);
+    }
+
+    // Whether the start tag at `index` and its end tag hold no elements (text, CDATA, comments only).
+    function holdsNoElements(nodes, index) {
+        for (var inner = index + 1; inner < nodes[index].match; inner++) {
+            if (nodes[inner].type === "tag") {
+                return false;
+            }
+        }
+        return true;
+    }
+
     function markupKeptSpans(text, nodes, html) {
         var spans = [];
         function keep(start, end, before, after) {
             spans.push({ start: start, end: end, before: before || "", after: after || "" });
         }
-        nodes.forEach(function(node) {
+        var root = null;
+        for (var first = 0; !html && first < nodes.length && !root; first++) {
+            if (nodes[first].type === "tag" && !nodes[first].closing) {
+                root = nodes[first];
+            }
+        }
+        // SVG (AutoJs6 feedback-680 P39): whitespace inside <text> is rendered (between two <tspan>s a line break and
+        // its indentation make a space), so a <text> element stays as written.
+        var svg = !!root && localName(root.name) === "svg";
+        nodes.forEach(function(node, index) {
             var multiLine = hasLineBreak(text, node.start, node.end);
             if (node.type === "comment") {
                 if (multiLine) {
@@ -1005,13 +1039,191 @@
                 var whole = html ?
                     node.lower === "pre" || node.lower === "textarea" ||
                     (node.lower === "script" && !JAVASCRIPT_TYPE.test(attributeValue(text, node, "type") || "")) :
-                    attributeValue(text, node, "xml:space") === "preserve";
+                    attributeValue(text, node, "xml:space") === "preserve" ||
+                    (svg && localName(node.name) === "text") ||
+                    // ext/beautify reads any <style> as CSS and puts a line break before its end tag (SVG, P39).
+                    (localName(node.name) === "style" && node.match >= 0 && holdsNoElements(nodes, index));
                 if (whole && !node.selfClosing && node.match >= 0) {
                     keep(node.start, nodes[node.match].end);
                 }
             }
         });
         return spans;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Omitted end tags (AutoJs6 feedback-680 P39, Q221)
+    //
+    // HTML lets these end tags be left out (HTML Living Standard, 13.1.2.4 "Optional tags", and the tree construction
+    // rules that end such elements): li, dt, dd, p, rt, rp, optgroup, option, colgroup, caption, thead, tbody, tfoot,
+    // tr, td, th, head, body and html. ext/beautify counts only written end tags, so after each element whose end tag is
+    // left out everything was indented one level deeper. impliedEndTags finds where those elements end: at a start
+    // tag that ends them (the next <li>, a block element after a <p>, the next cell or row) or at the end tag of an
+    // element that holds them. formatMarkup puts an end tag with a name of its own right after the element's last
+    // non-whitespace character in the copy that ext/beautify formats, as if it had been written there, and takes it
+    // out of the result again: it changes the indentation only, never the code. A document these rules do not cover
+    // (an end tag that closes nothing, an element without an optional end tag left open inside another one, <p> left
+    // open inside <a> and the like) gets no inferred end tags at all and is formatted as before.
+
+    var P_ENDING_STARTS = ("address article aside blockquote details dialog div dl fieldset figcaption figure footer " +
+        "form h1 h2 h3 h4 h5 h6 header hgroup hr main menu nav ol p pre search section table ul").split(" ");
+    // Start tag -> rules tried in order. A rule ends the open elements from the innermost one down to the deepest one
+    // in `ends`, as long as each of them is in `ends` or `through`.
+    var IMPLIED_END_RULES = (function() {
+        var rules = {};
+        function names(list) {
+            var map = {};
+            list.forEach(function(name) {
+                map[name] = true;
+            });
+            return map;
+        }
+        function add(starts, ends, through) {
+            starts.forEach(function(name) {
+                (rules[name] = rules[name] || []).push({ ends: names(ends), through: names(through) });
+            });
+        }
+        add(["li"], ["li"], ["p"]);
+        add(["dt", "dd"], ["dt", "dd"], ["p"]);
+        add(["option"], ["option"], []);
+        add(["optgroup"], ["option", "optgroup"], []);
+        add(["rt", "rp"], ["rt", "rp"], []);
+        add(["td", "th"], ["td", "th"], ["p"]);
+        add(["tr"], ["tr", "colgroup", "caption"], ["td", "th", "p"]);
+        add(["thead", "tbody", "tfoot"], ["thead", "tbody", "tfoot", "colgroup", "caption"], ["tr", "td", "th", "p"]);
+        add(["body"], ["head"], []);
+        add(P_ENDING_STARTS.concat(["li", "dt", "dd"]), ["p"], []);
+        return rules;
+    })();
+    // Elements whose end tag may be left out when the element that holds them ends.
+    var ENDED_WITH_PARENT = {};
+    "li dt dd p rt rp optgroup option colgroup caption thead tbody tfoot tr td th head body html".split(" ")
+        .forEach(function(name) {
+            ENDED_WITH_PARENT[name] = true;
+        });
+    // A <p> inside these may not leave out its end tag.
+    var P_KEEPS_END_IN = { a: true, audio: true, del: true, ins: true, map: true, noscript: true, video: true };
+    // What may stand in <head> before an element ends it.
+    var HEAD_CONTENT = { base: true, basefont: true, bgsound: true, link: true, meta: true, noscript: true,
+        script: true, style: true, template: true, title: true };
+
+    // Offset right after the last non-whitespace character before `offset`.
+    function contentEnd(text, offset) {
+        while (offset > 0 && isWhitespace(text.charAt(offset - 1))) {
+            offset--;
+        }
+        return offset;
+    }
+
+    // { ends: [{ at, name }] } in document order (the innermost element first where several end at one place), or
+    // { ends: [], skipped: reason } when the document does something the rules here do not cover.
+    function impliedEndTags(text, nodes) {
+        var stack = [];
+        var ends = [];
+        function endAt(index, offset) {
+            // stack[index] and everything inside it end at `offset`, the innermost first
+            var at = contentEnd(text, offset);
+            for (var depth = stack.length - 1; depth >= index; depth--) {
+                ends.push({ at: at, name: stack[depth].lower });
+            }
+            stack.length = index;
+        }
+        function foreign() {
+            return stack.some(function(open) {
+                return open.lower === "svg" || open.lower === "math";
+            });
+        }
+        for (var index = 0; index < nodes.length; index++) {
+            var node = nodes[index];
+            if (node.type !== "tag") {
+                continue;
+            }
+            var name = node.lower;
+            if (node.closing) {
+                var open = stack.length - 1;
+                while (open >= 0 && stack[open].lower !== name) {
+                    open--;
+                }
+                if (open < 0) {
+                    return { ends: [], skipped: "</" + node.name + "> ends no open element" };
+                }
+                for (var inner = stack.length - 1; inner > open; inner--) {
+                    var element = stack[inner].lower;
+                    if (!ENDED_WITH_PARENT[element] ||
+                        (element === "p" && (P_KEEPS_END_IN[stack[inner - 1].lower] || stack[inner - 1].lower.indexOf("-") > 0))) {
+                        return { ends: [], skipped: "<" + stack[inner].name + "> is left open inside <" + stack[open].name + ">" };
+                    }
+                }
+                endAt(open + 1, node.start);
+                stack.length = open;
+                continue;
+            }
+            if (!foreign()) {
+                if (stack.length && stack[stack.length - 1].lower === "head" && !HEAD_CONTENT[name]) {
+                    endAt(stack.length - 1, node.start);
+                }
+                var rules = IMPLIED_END_RULES[name] || [];
+                for (var r = 0; r < rules.length; r++) {
+                    var found = -1;
+                    for (var depth = stack.length - 1; depth >= 0; depth--) {
+                        var current = stack[depth].lower;
+                        if (rules[r].ends[current]) {
+                            found = depth;
+                        } else if (!rules[r].through[current]) {
+                            break;
+                        }
+                    }
+                    if (found >= 0) {
+                        endAt(found, node.start);
+                        break;
+                    }
+                }
+            }
+            if (!node.selfClosing && !HTML_VOID[name]) {
+                stack.push(node);
+            }
+        }
+        return { ends: ends };
+    }
+
+    // The end tags to put into the copy for ext/beautify: { insertions: [{ at, text }], tags }, names unique in `text`.
+    function impliedEndInsertions(text, ends) {
+        var prefix;
+        do {
+            prefix = "autojs6-implied-" + Math.floor(Math.random() * 0x7fffffff).toString(36) + "-";
+        } while (text.indexOf(prefix) >= 0);
+        var insertions = ends.map(function(end, index) {
+            return { at: end.at, text: "</" + prefix + index + ">" };
+        });
+        return { insertions: insertions, tags: insertions.map(function(insertion) {
+            return insertion.text;
+        }) };
+    }
+
+    // Takes the inferred end tags out of the formatted text again, with the line each one leaves empty; null when one
+    // is missing or was changed.
+    function removeImpliedEndTags(text, tags) {
+        for (var index = 0; index < tags.length; index++) {
+            var tag = tags[index];
+            var found = text.indexOf(tag);
+            if (found < 0 || text.indexOf(tag, found + tag.length) >= 0) {
+                return null;
+            }
+            var lineStart = text.lastIndexOf("\n", found - 1) + 1;
+            var lineEnd = text.indexOf("\n", found + tag.length);
+            if (lineEnd < 0) {
+                lineEnd = text.length;
+            }
+            var rest = text.slice(lineStart, found) + text.slice(found + tag.length, lineEnd);
+            if (/\S/.test(rest)) {
+                text = text.slice(0, found) + text.slice(found + tag.length);
+            } else if (lineEnd < text.length) {
+                text = text.slice(0, lineStart) + text.slice(lineEnd + 1);
+            } else {
+                text = text.slice(0, Math.max(0, lineStart - 1)) + text.slice(lineEnd);
+            }
+        }
+        return text;
     }
 
     function cssStringEnd(text, start, limit) {
@@ -1518,61 +1730,97 @@
         }
         spans = outermostSpans(spans);
         report.kept = spans.length;
-        var protectedText = protectSpans(original, spans, "__autojs6_kept_");
 
-        var counter = { joined: 0 };
-        var state = { tag: "" };
         var voids = (extension.singletonTags || []).slice();
-        var scratch = createScratchSession(protectedText.text, mode, modeId, tabString, html ? function(tokens) {
-            return joinOperatorTokens(splitSelfClosedVoids(tokens, state, voids), counter);
-        } : null);
-        var blockTags = extension.blockTags;
-        var singletonTags = extension.singletonTags;
-        if (language === "xml") {
-            extension.blockTags = xmlBlockNames(original, nodes);
-            extension.singletonTags = [];
-        }
-        var formatStarted = now();
-        try {
-            extension.beautify(scratch);
-        } finally {
-            extension.blockTags = blockTags;
-            extension.singletonTags = singletonTags;
-        }
-        report.formatMs = Math.round(now() - formatStarted);
-        report.joinedOperators = counter.joined;
-        var formatted = restoreSpans(scratch.getValue(), protectedText);
-        if (formatted === null) {
-            return { ok: false, failure: failure("engine-error", "", "a part kept as written was lost while formatting", 0) };
-        }
-
-        var originalPositions = nonWhitespacePositions(original);
-        var resultPositions = nonWhitespacePositions(formatted);
-        var tokenFailure = checkSameCharacters(original, formatted, originalPositions, resultPositions) ||
-            (css ? checkCssGaps(original, originalPositions, resultPositions, 0, original.length) :
-                checkMarkupGaps(original, formatted, originalPositions, resultPositions, nodes, html));
-        nodes.forEach(function(node) {
-            var raw = !tokenFailure && rawLanguage(original, nodes, node);
-            if (raw) {
-                var range = positionRange(originalPositions, node.start, node.end);
-                tokenFailure = raw === "javascript" ?
-                    checkTokens(original, formatted, originalPositions.slice(range[0], range[1]),
-                        resultPositions.slice(range[0], range[1])) :
-                    checkCssGaps(original, originalPositions, resultPositions, node.start, node.end);
+        var xmlBlocks = language === "xml" ? xmlBlockNames(original, nodes) : null;
+        // ext/beautify on a copy with the kept parts replaced (and the inferred end tags put in); null when the result
+        // lost a kept part (lost: true) or an inferred end tag.
+        function run(insertions, tags) {
+            var protectedText = protectSpans(original, spans, "__autojs6_kept_", insertions);
+            if (protectedText === null) {
+                return null;
             }
-        });
-        if (tokenFailure) {
-            report.tokenCheck = "failed";
-            return { ok: false, failure: tokenFailure };
+            var counter = { joined: 0 };
+            var state = { tag: "" };
+            var scratch = createScratchSession(protectedText.text, mode, modeId, tabString, html ? function(tokens) {
+                return joinOperatorTokens(splitSelfClosedVoids(tokens, state, voids), counter);
+            } : null);
+            var blockTags = extension.blockTags;
+            var singletonTags = extension.singletonTags;
+            if (xmlBlocks) {
+                extension.blockTags = xmlBlocks;
+                extension.singletonTags = [];
+            }
+            var formatStarted = now();
+            try {
+                extension.beautify(scratch);
+            } finally {
+                extension.blockTags = blockTags;
+                extension.singletonTags = singletonTags;
+            }
+            report.formatMs += Math.round(now() - formatStarted);
+            report.joinedOperators = counter.joined;
+            var restored = restoreSpans(scratch.getValue(), protectedText);
+            if (restored === null) {
+                return { lost: true };
+            }
+            var text = tags.length ? removeImpliedEndTags(restored, tags) : restored;
+            return text === null ? null : { text: text };
         }
-        report.tokenCheck = "passed";
 
-        var semanticFailure = css ? checkCssMeaning(original, formatted, report) :
-            checkMarkupMeaning(original, formatted, originalPositions, resultPositions, nodes, html, report);
-        if (semanticFailure) {
-            return { ok: false, failure: semanticFailure };
+        function check(formatted) {
+            var originalPositions = nonWhitespacePositions(original);
+            var resultPositions = nonWhitespacePositions(formatted);
+            var tokenFailure = checkSameCharacters(original, formatted, originalPositions, resultPositions) ||
+                (css ? checkCssGaps(original, originalPositions, resultPositions, 0, original.length) :
+                    checkMarkupGaps(original, formatted, originalPositions, resultPositions, nodes, html));
+            nodes.forEach(function(node) {
+                var raw = !tokenFailure && rawLanguage(original, nodes, node);
+                if (raw) {
+                    var range = positionRange(originalPositions, node.start, node.end);
+                    tokenFailure = raw === "javascript" ?
+                        checkTokens(original, formatted, originalPositions.slice(range[0], range[1]),
+                            resultPositions.slice(range[0], range[1])) :
+                        checkCssGaps(original, originalPositions, resultPositions, node.start, node.end);
+                }
+            });
+            if (tokenFailure) {
+                report.tokenCheck = "failed";
+                return { ok: false, failure: tokenFailure };
+            }
+            report.tokenCheck = "passed";
+
+            var semanticFailure = css ? checkCssMeaning(original, formatted, report) :
+                checkMarkupMeaning(original, formatted, originalPositions, resultPositions, nodes, html, report);
+            if (semanticFailure) {
+                return { ok: false, failure: semanticFailure };
+            }
+            return { ok: true, text: formatted, changed: formatted !== original };
         }
-        return { ok: true, text: formatted, changed: formatted !== original };
+
+        var lostPart = { ok: false, failure: failure("engine-error", "", "a part kept as written was lost while formatting", 0) };
+        if (html) {
+            var implied = impliedEndTags(original, nodes);
+            report.impliedEnds = implied.ends.length;
+            report.impliedEndsSkipped = implied.skipped || "";
+            if (implied.ends.length) {
+                var inserted = impliedEndInsertions(original, implied.ends);
+                var withEnds = run(inserted.insertions, inserted.tags);
+                var checked = withEnds && !withEnds.lost ? check(withEnds.text) : null;
+                if (checked && checked.ok) {
+                    return checked;
+                }
+                // Formatted as before: the inferred end tags only ever change the indentation.
+                report.impliedEnds = 0;
+                report.impliedEndsSkipped = checked ? "the result with the inferred end tags did not pass the checks (" +
+                    checked.failure.code + ")" : "an inferred end tag could not be placed or was changed";
+                report.syntaxCheck = "";
+                report.syntaxParser = "";
+                report.syntaxSkipReason = "";
+            }
+        }
+        var outcome = run([], []);
+        return outcome === null || outcome.lost ? lostPart : check(outcome.text);
     }
 
     function checkCssMeaning(original, formatted, report) {
@@ -1707,10 +1955,8 @@
     function format(session, options) {
         options = options || {};
         var started = now();
+        // The document's mode by its path (the bridge passes it), also while the session shows plain text.
         var modeId = String(options.modeId || activeModeId(session));
-        if (!SUPPORTED_MODES[modeId] && (!modeId || modeId === "ace/mode/text")) {
-            modeId = MODES_BY_EXTENSION[documentLabel(options.documentPath).toLowerCase()] || modeId;
-        }
         var language = SUPPORTED_MODES[modeId] || "";
         var report = {
             outcome: "",
@@ -1719,6 +1965,8 @@
             length: 0,
             templates: 0,
             kept: 0,
+            impliedEnds: 0,
+            impliedEndsSkipped: "",
             joinedOperators: 0,
             tokenCheck: "",
             syntaxCheck: "",

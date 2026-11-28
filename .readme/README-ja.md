@@ -52,7 +52,7 @@ AutoJs6 Ace Editor Plugin は, Ace WebView ランタイム, JavaScript ブリッ
 
 - プラグイン ID `ace-editor`, エンジン `editor`, バリアント `ace` を提供し, `org.autojs.plugin.INFO` と `org.autojs.plugin.EDITOR` を介した検出に対応します.
 - Editor API 契約 7 を使用し, AutoJs6 ビルド 5352 以降と Android API 24 以降が必要です.
-- テキスト編集, 元に戻す/やり直し, 検索と置換, 正規表現検索と単語単位検索, カーソルと選択範囲の移動, 行操作, ブレークポイント, コメントの切り替え, コード整形 (JavaScript, TypeScript, JSON, HTML, XML, CSS) に対応します.
+- テキスト編集, 元に戻す/やり直し, 検索と置換, 正規表現検索と単語単位検索, カーソルと選択範囲の移動, 行操作, ブレークポイント, コメントの切り替え, コード整形 (JavaScript, TypeScript, JSON, HTML, XML, SVG, CSS) に対応します.
 - エディターで "編集 > 折りたたみ > すべて展開/すべて折りたたみ" に対応. 入れ子の折りたたみや読み取り専用文書を含む文書全体のコードブロックを操作し, テキスト, 選択範囲と元に戻す履歴を維持.
 - 行番号の長押し (マウスでは右クリック) で AutoJs6 のブレークポイントメニューを開き, ブレークポイント, 条件付きブレークポイント, ログポイントの追加や既存のブレークポイントの編集, 有効/無効の切り替え, 削除が可能. AutoJs6 6.8.1 が必要で, それ以前のバージョンでは行番号を長押ししても何も起こらない.
 - Ace 1.44.0 をベースとし, タップ, ダブルタップ/長押しによる単語選択, カーソルと選択ハンドルのドラッグ, 慣性スクロール, ピンチズーム, ドラッグ時の拡大鏡などのタッチ操作はプラグイン独自のモバイルオーバーレイが提供します.
@@ -84,8 +84,11 @@ AutoJs6 Ace Editor Plugin は, Ace WebView ランタイム, JavaScript ブリッ
 | Lua | 対応 | 対応 | 対応 | 対応 | 対応 |
 | Java | 対応 | 対応 | 対応 | 対応 | 単一ファイル診断 |
 | Kotlin | 対応 | 対応 | 対応 | P2+ | なし |
+| HTML | 対応 | 対応 | なし | なし | なし |
+| XML / SVG | 対応 | なし | なし | なし | なし |
+| CSS | 対応 | 対応 | なし | なし | なし |
 
-Python は Python 3.12 標準ライブラリ stub を含む完全オフラインの Pyright 1.1.413 Worker を既定で使い, 古い WebView の非互換や runtime 障害時は通知なしで P2 に戻ります. Lua は arm64-v8a, armeabi-v7a, x86_64 で完全オフラインの LuaLS 3.18.2 コンパニオンプロセスを既定で使い, ネイティブ runtime が利用不能または障害時は通知なしで P2 に戻ります. Java は分離された標準ライブラリと現在文書の P2 補完に ECJ 単一ファイル診断を組み合わせます. Kotlin はセマンティック Provider なしで P2+ 補完を提供します. Rhino スクリプトの `class` 構文 (Java クラスの継承を含む) の実行には AutoJs6 6.8.0 以降が必要です. async 関数, async ジェネレーターと `for await` の要件も同じです.
+Python は Python 3.12 標準ライブラリ stub を含む完全オフラインの Pyright 1.1.413 Worker を既定で使い, 古い WebView の非互換や runtime 障害時は通知なしで P2 に戻ります. Lua は arm64-v8a, armeabi-v7a, x86_64 で完全オフラインの LuaLS 3.18.2 コンパニオンプロセスを既定で使い, ネイティブ runtime が利用不能または障害時は通知なしで P2 に戻ります. Java は分離された標準ライブラリと現在文書の P2 補完に ECJ 単一ファイル診断を組み合わせます. Kotlin はセマンティック Provider なしで P2+ 補完を提供します. Rhino スクリプトの `class` 構文 (Java クラスの継承を含む) の実行には AutoJs6 6.8.0 以降が必要です. async 関数, async ジェネレーターと `for await` の要件も同じです. HTML, XML (SVG を含む), CSS は構文ハイライトと Ace のモード自体の補完 (HTML のタグ名と属性名, CSS のプロパティ名) のみを提供します. HTML 内のスクリプトは JavaScript として色分けされますが, JavaScript の補完と診断はありません.
 
 AutoJs6 のコードエディタ設定は同じ 9-mode matrix を表示します. グローバル LSP switch がすべてのセマンティックサービスを制御し, TypeScript/JavaScript, Python, Lua, Java には言語別 switch があります; Kotlin は表示されますが利用できません. ファイル種類リストが最初に判定されます: 認識済み suffix を外すとそのセマンティック機能は無効になり, custom suffix の追加はファイルを LSP path に通すだけで別言語への再分類や Provider 作成は行いません.
 
@@ -190,6 +193,7 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 ###### 2026/11/17
 
 * `機能` 行番号欄で行番号を長押しすると AutoJs6 のブレークポイントメニューを開けるように対応, ブレークポイント, 条件付きブレークポイント, ログポイントの追加や既存のブレークポイントの編集, 有効/無効の切り替え, 削除に使用; マウスでは行番号を右クリック (AutoJs6 6.8.1 が必要, それ以前のバージョンでは行番号を長押ししても何も起こらない)
+* `機能` HTML, XML, SVG, CSS ファイルをそれぞれの言語の構文でハイライト表示するようになりました (以前はプレーンテキストとして表示), コードブロックの折りたたみ, コメントの切り替え, 改行時の自動インデントに対応し, HTML 内のスクリプトとスタイルはそれぞれ JavaScript と CSS として色分けされます; 入力時に HTML はタグ名と属性名, CSS はプロパティ名を候補として表示します; これらのファイルでは JavaScript の補完とエラーチェックは行いません
 * `機能` pdf の 3-Paper PDF 1.1.0 メソッドの宣言と補完 (AutoJs6 6.8.1): pdf. と入力すると, フォームの読み取りと入力, 透かし, ページ番号, ヘッダー, フッター, スタンプ, テキストレイヤー, 圧縮, 文書情報とアウトライン, 検索可能な PDF などのメソッド (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable) とその Async 形式, およびオプションのフィールドと PdfFormField などの結果の型を候補に表示; PdfDocument にも同じメソッドがある; プラグインが 1.0.x のときこれらのメソッドは UNSUPPORTED で失敗; outline の戻り値には読み取り専用の truncated プロパティがあり, アウトラインがプラグインの 1 回の応答に収まらず先頭部分だけが返されたときは true; ファイルを書き出す結果には warnings (英語の注意) と並んで warningCodes があり, 注意ごとの固定コード (Pdf.WarningCode) でスクリプト独自の文言を表示できる (プラグインが 1.0.x のときは null); Node.js / Bun の pdf 宣言を同期
 * `機能` xlsx の 3-Tally Sheet 1.1.0 機能の宣言と補完 (AutoJs6 6.8.1): xlsx. と入力すると, テンプレートへの差し込み (fill) と表の画像化 (renderImage) とその Async 形式を候補に表示し, シート (Sheet) では renderImage とグラフのメソッド (addChart, charts, updateChart, removeChart) を, Writer では addChart を候補に表示, オプションのフィールドと FillOptions, ChartSpec, ChartInfo などの型も追加; ファイル形式 Format に ods を追加; プラグインが 1.0.x のときこれらの呼び出しは UNSUPPORTED で失敗; SheetFileInfo の dateSystem を数値 1900 または 1904 に変更; Node.js / Bun の xlsx 宣言を同期
 * `機能` xlsx の宣言と補完: XlsxError の maxScale プロパティ (表の画像化が 1 枚の画像の上限を超えて LIMIT_EXCEEDED で失敗したときに収まる最大の scale) と fill の format オプション (出力形式, 出力パスの拡張子より優先); Node.js / Bun の xlsx 宣言を同期し, その XlsxError は cause, sheet, ref も持つ (AutoJs6 6.8.1, 3-Tally Sheet 1.1.0)
@@ -197,7 +201,9 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 * `修正` ドキュメント末尾の行を削除した後, 最終行のブレークポイントが誤って追加または削除されることがある問題
 * `修正` app.intentToShell の宣言にある例で AutoJs6 の設定ページを開けず (パッケージ名とクラス名が無効), app.fileProviderAuthority の型も古いパッケージ名を使っていた問題
 * `修正` コードを整形すると ??= や |= などの演算子が分割され (?? = や | = になる) コードが動かなくなり, テンプレートリテラル (バッククォートの文字列) 内の各行のインデントも変わってしまう問題; 整形結果がコードを変えてしまう場合や構文エラーになる場合は, 元のコードをそのまま残して理由を表示するようになりました (表示には AutoJs6 6.8.1 が必要)
-* `修正` Python や Lua などのファイルでコードを整形するとインデントが消える問題: コードの整形は JavaScript, TypeScript, JSON, HTML, XML, CSS ファイルだけを対象とし, その他のファイルは変更せずに整形できない旨を表示するようになりました (表示には AutoJs6 6.8.1 が必要)
+* `修正` Python や Lua などのファイルでコードを整形するとインデントが消える問題: コードの整形は JavaScript, TypeScript, JSON, HTML, XML, SVG, CSS ファイルだけを対象とし, その他のファイルは変更せずに整形できない旨を表示するようになりました (表示には AutoJs6 6.8.1 が必要)
+* `修正` 終了タグを省略した HTML (例えばリスト項目を `</li>` なしの `<li>` だけで書くなど, HTML で認められている書き方) でコードを整形すると, 後ろの行ほどインデントが深くなっていく問題: HTML の規則に従ってそれらの要素がどこで終わるかを判断してインデントするようになりました (終了タグは追加しません); 判断できない場合 (例えば対応する開始タグのない終了タグがある場合) は従来どおりにインデントします
+* `修正` .txt などのプレーンテキストファイル (またはエディターが認識しない種類のファイル) を開くと JavaScript としてハイライトされ JavaScript の補完が表示されることがあり (ファイルをすばやく切り替えたときは直前に開いたファイルの言語になることもある), 非常に長い行を含むファイルもプレーンテキスト表示に切り替わらないことがある問題
 
 # v2.50.0
 

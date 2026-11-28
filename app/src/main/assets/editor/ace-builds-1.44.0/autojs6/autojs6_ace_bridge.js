@@ -234,6 +234,17 @@
         if (/\.(?:js|mjs|cjs)$/.test(clean)) {
             return "ace/mode/javascript";
         }
+        // Highlighting only (AutoJs6 feedback-680 P39): no worker and no language service, see
+        // shouldUseAceWorkerForMode and languageIdForMode. SVG is XML.
+        if (/\.(?:html|htm)$/.test(clean)) {
+            return "ace/mode/html";
+        }
+        if (/\.(?:xml|svg)$/.test(clean)) {
+            return "ace/mode/xml";
+        }
+        if (/\.css$/.test(clean)) {
+            return "ace/mode/css";
+        }
         return "ace/mode/text";
     }
 
@@ -245,6 +256,15 @@
         } catch (ignore) {
             return "";
         }
+    }
+
+    // The mode the session shows or is loading. setMode sets $modeId at once and the mode itself only when its file
+    // has loaded, and a load that finishes applies its mode unless $modeId has changed since. Comparing with the mode
+    // in effect would skip a switch while another load is still running: the page's first mode (JavaScript) or a mode
+    // asked for a moment earlier then took over a plain-text document (AutoJs6 feedback-680 P39, Q222).
+    function pendingAceModeId(activeSession) {
+        var pending = activeSession && activeSession.$modeId;
+        return pending ? String(pending) : aceModeId(activeSession);
     }
 
     function isJavaScriptFamilyMode(modeId) {
@@ -321,7 +341,12 @@
             return documentAceMode;
         }
         var targetMode = documentLongLineSafetyMode ? "ace/mode/text" : documentAceMode;
-        if (aceModeId(session) !== targetMode) {
+        if (documentLongLineSafetyMode || !shouldUseAceWorkerForMode(targetMode)) {
+            // Off before the mode changes: a mode that is already loaded starts its worker inside setMode, and the
+            // HTML, XML and CSS workers are not shipped.
+            applyDocumentWorkerPolicy(targetMode);
+        }
+        if (pendingAceModeId(session) !== targetMode) {
             session.setMode(targetMode);
         }
         applyDocumentWorkerPolicy(targetMode);

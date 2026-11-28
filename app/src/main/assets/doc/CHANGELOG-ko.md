@@ -9,6 +9,7 @@
 ###### 2026/11/17
 
 * `기능` 줄 번호 영역에서 줄 번호를 길게 누르면 AutoJs6의 중단점 메뉴가 열리며, 중단점, 조건부 중단점, 로그포인트를 추가하거나 기존 중단점을 편집, 활성화/비활성화, 제거하는 데 사용; 마우스에서는 줄 번호를 오른쪽 클릭 (AutoJs6 6.8.1 필요, 이전 버전에서는 줄 번호를 길게 눌러도 아무 동작도 하지 않음)
+* `기능` HTML, XML, SVG, CSS 파일을 각 언어의 구문으로 강조 표시 (이전에는 일반 텍스트로 표시), 코드 블록 접기, 주석 전환, 줄 바꿈 시 자동 들여쓰기를 지원하며 HTML 안의 스크립트와 스타일은 각각 JavaScript 와 CSS 로 색이 지정됨; 입력 시 HTML 은 태그 이름과 속성 이름을, CSS 는 속성 이름을 제안; 이 파일들에는 JavaScript 자동 완성과 오류 검사가 없음
 * `기능` pdf의 3-Paper PDF 1.1.0 메서드 선언과 자동 완성 (AutoJs6 6.8.1): pdf.를 입력하면 양식 읽기와 채우기, 워터마크, 페이지 번호, 머리글, 바닥글, 스탬프, 텍스트 레이어, 압축, 문서 정보와 개요, 검색 가능한 PDF 등의 메서드 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline, makeSearchable)와 Async 형태, 그리고 옵션 필드와 PdfFormField 등 결과 타입을 제안; PdfDocument에도 같은 메서드가 있음; 플러그인이 1.0.x이면 이 메서드들은 UNSUPPORTED로 실패; outline의 반환값에는 읽기 전용 속성 truncated가 있어 개요가 플러그인의 한 번 응답에 다 들어가지 않아 앞부분만 반환되면 true; 파일을 쓰는 결과에는 warnings (영문 안내) 옆에 warningCodes가 있어 안내마다 정해진 코드 (Pdf.WarningCode)로 스크립트 자체 문구를 표시할 수 있음 (플러그인이 1.0.x이면 null); Node.js / Bun의 pdf 선언 동기화
 * `기능` xlsx의 3-Tally Sheet 1.1.0 기능 선언과 자동 완성 (AutoJs6 6.8.1): xlsx.를 입력하면 템플릿 채우기 (fill)와 표를 이미지로 그리기 (renderImage) 및 Async 형태를 제안하고, 시트 (Sheet)에서는 renderImage와 차트 메서드 (addChart, charts, updateChart, removeChart)를, Writer에서는 addChart를 제안하며, 옵션 필드와 FillOptions, ChartSpec, ChartInfo 등 타입도 추가; 파일 형식 Format에 ods 추가; 플러그인이 1.0.x이면 이 호출들은 UNSUPPORTED로 실패; SheetFileInfo의 dateSystem을 숫자 1900 또는 1904로 변경; Node.js / Bun의 xlsx 선언 동기화
 * `기능` xlsx의 선언과 자동 완성: XlsxError의 maxScale 속성 (표를 이미지로 그릴 때 이미지 한 장의 한도를 넘어 LIMIT_EXCEEDED로 실패하면 들어갈 수 있는 최대 scale)과 fill의 format 옵션 (출력 형식, 출력 경로의 확장자보다 우선); Node.js / Bun의 xlsx 선언을 동기화했으며 그 XlsxError는 cause, sheet, ref도 가짐 (AutoJs6 6.8.1, 3-Tally Sheet 1.1.0)
@@ -16,7 +17,9 @@
 * `수정` 문서 끝의 줄을 삭제한 후 마지막 줄의 중단점이 잘못 추가되거나 제거될 수 있는 문제
 * `수정` app.intentToShell 선언의 예제로 AutoJs6 설정 페이지를 열 수 없고 (패키지 이름과 클래스 이름이 더 이상 유효하지 않음) app.fileProviderAuthority의 타입도 이전 패키지 이름을 쓰던 문제
 * `수정` 코드 서식 정리 시 ??=, |= 등의 연산자가 분리되어 (예: ?? =, | =) 코드가 실행되지 않고, 템플릿 리터럴 (백틱 문자열) 안 각 줄의 들여쓰기가 바뀌는 문제; 이제 정리 결과가 코드를 바꾸거나 구문 오류를 일으키면 원래 코드를 그대로 유지하고 이유를 표시 (표시에는 AutoJs6 6.8.1 필요)
-* `수정` Python, Lua 등의 파일에서 코드 서식 정리 시 들여쓰기가 사라지는 문제: 이제 코드 서식 정리는 JavaScript, TypeScript, JSON, HTML, XML, CSS 파일만 처리하며 다른 파일은 그대로 두고 서식 정리를 지원하지 않는다고 표시 (표시에는 AutoJs6 6.8.1 필요)
+* `수정` Python, Lua 등의 파일에서 코드 서식 정리 시 들여쓰기가 사라지는 문제: 이제 코드 서식 정리는 JavaScript, TypeScript, JSON, HTML, XML, SVG, CSS 파일만 처리하며 다른 파일은 그대로 두고 서식 정리를 지원하지 않는다고 표시 (표시에는 AutoJs6 6.8.1 필요)
+* `수정` 종료 태그를 생략한 HTML (예: 목록 항목을 `</li>` 없이 `<li>` 만으로 작성, HTML 에서 허용됨) 에서 코드 서식 정리 시 뒤쪽 줄로 갈수록 들여쓰기가 깊어지는 문제: 이제 HTML 규칙에 따라 이 요소들이 어디서 끝나는지 판단해 들여쓰며 종료 태그는 추가하지 않음; 판단할 수 없으면 (예: 짝이 맞지 않는 종료 태그) 이전 방식대로 들여씀
+* `수정` .txt 등 일반 텍스트 파일 (또는 편집기가 인식하지 못하는 파일 형식) 을 열면 가끔 JavaScript 로 구문 강조되고 JavaScript 자동 완성이 표시되며 (파일을 빠르게 전환하면 바로 전에 연 파일의 언어로 표시되기도 함), 매우 긴 줄이 있는 파일도 일반 텍스트 표시로 바뀌지 않을 수 있던 문제
 
 # v2.50.0
 

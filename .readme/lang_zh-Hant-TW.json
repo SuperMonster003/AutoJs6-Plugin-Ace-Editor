@@ -10,7 +10,7 @@
   "features": [
     "提供外掛 ID `ace-editor`, 引擎 `editor` 和變體 `ace`, 供宿主透過 `org.autojs.plugin.INFO` 與 `org.autojs.plugin.EDITOR` 元件發現外掛.",
     "使用 Editor API 契約 7, 需要 AutoJs6 組建 5352 及以上和 Android API 24 及以上.",
-    "支援文字編輯, 復原/重做, 尋找與取代, 規則運算式與全字詞搜尋, 游標/選取範圍導覽, 行操作, 中斷點, 註解切換和程式碼格式化 (JavaScript, TypeScript, JSON, HTML, XML 與 CSS).",
+    "支援文字編輯, 復原/重做, 尋找與取代, 規則運算式與全字詞搜尋, 游標/選取範圍導覽, 行操作, 中斷點, 註解切換和程式碼格式化 (JavaScript, TypeScript, JSON, HTML, XML, SVG 與 CSS).",
     "編輯器支援 \"編輯 > 摺疊 > 全部展開/全部摺疊\", 對整份文件的程式碼區塊生效, 支援巢狀摺疊和唯讀文件, 保持文字, 選取範圍及復原記錄不變.",
     "長按行號 (使用滑鼠時按右鍵點選行號) 開啟 AutoJs6 的中斷點選單, 可新增中斷點, 條件中斷點與記錄點, 或編輯, 啟用/停用與移除現有中斷點; 需要 AutoJs6 6.8.1, 較早的版本中長按行號不會執行任何動作.",
     "基於 Ace 1.44.0; 點按, 點兩下/長按選取字詞, 拖曳游標與選取範圍控點, 慣性捲動, 雙指縮放和拖曳放大鏡等觸控操作由外掛自己的行動裝置覆蓋層提供.",
@@ -36,7 +36,7 @@
   "text_support_syntax_only": "僅語法診斷",
   "text_support_p2_plus": "P2+",
   "text_support_single_file_diagnostics": "單一檔案診斷",
-  "p_programming_language_support_note": "Python 預設使用完全離線的 Pyright 1.1.413 Worker 和 Python 3.12 標準函式庫存根; 舊 WebView 不相容或執行失敗時會靜默降級至 P2. Lua 在 arm64-v8a, armeabi-v7a 與 x86_64 預設使用完全離線的 LuaLS 3.18.2 伴生程序; 原生執行階段不可用或失敗時會靜默降級至 P2. Java 結合互相隔離的標準函式庫與目前檔案 P2 補全及 ECJ 單一檔案診斷. Kotlin 提供 P2+ 補全, 但沒有語意 Provider. Rhino 指令碼的 `class` 語法 (含繼承 Java 類別) 需要 AutoJs6 6.8.0 及以上版本執行. async 函式, async 產生器與 `for await` 的版本要求相同",
+  "p_programming_language_support_note": "Python 預設使用完全離線的 Pyright 1.1.413 Worker 和 Python 3.12 標準函式庫存根; 舊 WebView 不相容或執行失敗時會靜默降級至 P2. Lua 在 arm64-v8a, armeabi-v7a 與 x86_64 預設使用完全離線的 LuaLS 3.18.2 伴生程序; 原生執行階段不可用或失敗時會靜默降級至 P2. Java 結合互相隔離的標準函式庫與目前檔案 P2 補全及 ECJ 單一檔案診斷. Kotlin 提供 P2+ 補全, 但沒有語意 Provider. Rhino 指令碼的 `class` 語法 (含繼承 Java 類別) 需要 AutoJs6 6.8.0 及以上版本執行. async 函式, async 產生器與 `for await` 的版本要求相同. HTML, XML (含 SVG) 與 CSS 只提供語法醒目提示與 Ace 模式內建的補全 (HTML 的標籤名稱與屬性名稱, CSS 的屬性名稱); HTML 中的指令碼依 JavaScript 著色, 但沒有 JavaScript 的補全與診斷",
   "p_language_settings": "AutoJs6 的程式碼編輯器設定會顯示同一份 9-mode 矩陣. 全域 LSP 開關控制所有語意服務, TypeScript/JavaScript, Python, Lua 與 Java 另有逐語言開關; Kotlin 保持可見但無法啟用. 檔案類型清單會最先作為允許清單判斷: 移除已辨識副檔名會停用該語言的語意, 加入自訂副檔名只允許檔案進入 LSP 路徑, 不會把它重新辨識為其他語言或建立語意 Provider",
   "h3_build": "建置",
   "p_build_requirements": "需要 JDK 17 或更新版本和 Android SDK 37, 並使用專案隨附的 Gradle Wrapper",
@@ -76,10 +76,10 @@
   ],
   "instruction_h3_features": "主要功能",
   "instruction_features": [
-    "**編輯**: 復原與重做, 尋找取代 (支援規則運算式與全字比對), 行操作, 註解切換, 程式碼格式化 (JavaScript, TypeScript, JSON, HTML, XML 與 CSS) 與程式碼摺疊.",
+    "**編輯**: 復原與重做, 尋找取代 (支援規則運算式與全字比對), 行操作, 註解切換, 程式碼格式化 (JavaScript, TypeScript, JSON, HTML, XML, SVG 與 CSS) 與程式碼摺疊.",
     "**觸控操作**: 點按, 點兩下或長按選取字詞, 拖曳游標與選取範圍控點, 慣性捲動與雙指縮放; 拖曳放大鏡預設關閉, 可在設定中開啟.",
     "**智慧提示**: 內建 JavaScript / TypeScript 語言服務與 AutoJs6 型別宣告, 提供補全, 停留說明, 診斷與簽章說明; JSON 檔案提供語法診斷.",
-    "**其他語言**: Python 與 Lua 提供離線的補全, 診斷與定義跳轉; Java 與 Kotlin 提供補全, Java 另有單一檔案診斷.",
+    "**其他語言**: Python 與 Lua 提供離線的補全, 診斷與定義跳轉; Java 與 Kotlin 提供補全, Java 另有單一檔案診斷; HTML, XML, SVG 與 CSS 提供語法醒目提示.",
     "**中斷點**: 長按行號 (使用滑鼠時右鍵點擊行號) 開啟 AutoJs6 的中斷點選單, 需要 AutoJs6 6.8.1 或更高版本.",
     "**外觀與字型**: 主題, 字級與編輯器字型在 AutoJs6 的 \"程式碼編輯器設定\" 中調整, 字型可以下載與刪除.",
     "**大型檔案**: 大型文字分段載入, 超長行使用輕量模式; Ace 無法執行時 AutoJs6 自動改用 JsDroidEditor 並提示."

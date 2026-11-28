@@ -10,7 +10,7 @@
   "features": [
     "플러그인 ID `ace-editor`, 엔진 `editor`, 변형 `ace`를 제공하며 `org.autojs.plugin.INFO` 및 `org.autojs.plugin.EDITOR`를 통한 검색을 지원합니다.",
     "Editor API 계약 7를 사용하며 AutoJs6 빌드 5352 이상 및 Android API 24 이상이 필요합니다.",
-    "텍스트 편집, 실행 취소/다시 실행, 검색 및 바꾸기, 정규식 및 단어 단위 검색, 커서 및 선택 영역 탐색, 줄 작업, 중단점, 주석 전환 및 코드 서식 (JavaScript, TypeScript, JSON, HTML, XML, CSS)을 지원합니다.",
+    "텍스트 편집, 실행 취소/다시 실행, 검색 및 바꾸기, 정규식 및 단어 단위 검색, 커서 및 선택 영역 탐색, 줄 작업, 중단점, 주석 전환 및 코드 서식 (JavaScript, TypeScript, JSON, HTML, XML, SVG, CSS)을 지원합니다.",
     "편집기의 \"편집 > 접기 > 모두 펼치기/모두 접기\"로 문서 전체의 코드 블록을 제어하며, 중첩된 접기와 읽기 전용 문서를 지원하고 텍스트, 선택 영역 및 실행 취소 기록을 유지.",
     "줄 번호를 길게 누르면 (마우스에서는 오른쪽 클릭) AutoJs6의 중단점 메뉴가 열려 중단점, 조건부 중단점, 로그포인트를 추가하거나 기존 중단점을 편집, 활성화/비활성화, 제거할 수 있음. AutoJs6 6.8.1이 필요하며 이전 버전에서는 줄 번호를 길게 눌러도 아무 동작도 하지 않음.",
     "Ace 1.44.0을 기반으로 하며, 탭, 두 번 탭/길게 눌러 단어 선택, 커서와 선택 핸들 드래그, 관성 스크롤, 핀치 확대/축소, 드래그 돋보기 같은 터치 동작은 플러그인 자체의 모바일 오버레이가 제공합니다.",
@@ -36,7 +36,7 @@
   "text_support_syntax_only": "구문 진단만",
   "text_support_p2_plus": "P2+",
   "text_support_single_file_diagnostics": "단일 파일 진단",
-  "p_programming_language_support_note": "Python은 Python 3.12 표준 라이브러리 stub을 포함한 완전 오프라인 Pyright 1.1.413 Worker를 기본으로 사용하며 구형 WebView 비호환 또는 runtime 실패 시 조용히 P2로 전환합니다. Lua는 arm64-v8a, armeabi-v7a 및 x86_64에서 완전 오프라인 LuaLS 3.18.2 동반 프로세스를 기본으로 사용하며 네이티브 runtime을 사용할 수 없거나 실패하면 조용히 P2로 전환합니다. Java는 격리된 표준 라이브러리와 현재 문서 P2 자동 완성에 ECJ 단일 파일 진단을 결합합니다. Kotlin은 의미 Provider 없이 P2+ 자동 완성을 제공합니다. Rhino 스크립트의 `class` 구문 (Java 클래스 상속 포함)을 실행하려면 AutoJs6 6.8.0 이상이 필요합니다. async 함수, async 제너레이터, `for await`도 요구 사항이 같습니다",
+  "p_programming_language_support_note": "Python은 Python 3.12 표준 라이브러리 stub을 포함한 완전 오프라인 Pyright 1.1.413 Worker를 기본으로 사용하며 구형 WebView 비호환 또는 runtime 실패 시 조용히 P2로 전환합니다. Lua는 arm64-v8a, armeabi-v7a 및 x86_64에서 완전 오프라인 LuaLS 3.18.2 동반 프로세스를 기본으로 사용하며 네이티브 runtime을 사용할 수 없거나 실패하면 조용히 P2로 전환합니다. Java는 격리된 표준 라이브러리와 현재 문서 P2 자동 완성에 ECJ 단일 파일 진단을 결합합니다. Kotlin은 의미 Provider 없이 P2+ 자동 완성을 제공합니다. Rhino 스크립트의 `class` 구문 (Java 클래스 상속 포함)을 실행하려면 AutoJs6 6.8.0 이상이 필요합니다. async 함수, async 제너레이터, `for await`도 요구 사항이 같습니다. HTML, XML (SVG 포함), CSS 는 구문 강조와 Ace 모드 자체의 자동 완성 (HTML 의 태그 이름과 속성 이름, CSS 의 속성 이름) 만 제공합니다. HTML 안의 스크립트는 JavaScript 로 색이 지정되지만 JavaScript 자동 완성과 진단은 없습니다",
   "p_language_settings": "AutoJs6 코드 편집기 설정은 동일한 9-mode matrix를 표시합니다. 전역 LSP switch가 모든 의미 서비스를 제어하고 TypeScript/JavaScript, Python, Lua 및 Java에는 언어별 switch가 있습니다; Kotlin은 표시되지만 사용할 수 없습니다. 파일 형식 목록이 먼저 평가됩니다: 인식된 suffix를 제거하면 해당 의미 기능이 꺼지고 custom suffix를 추가하면 파일이 LSP path에 들어갈 뿐 다른 언어로 재분류되거나 의미 Provider가 생성되지 않습니다",
   "h3_build": "빌드",
   "p_build_requirements": "포함된 Gradle Wrapper를 JDK 17 이상 및 Android SDK 37과 함께 사용합니다",
@@ -76,10 +76,10 @@
   ],
   "instruction_h3_features": "주요 기능",
   "instruction_features": [
-    "**편집**: 실행 취소와 다시 실행, 찾기와 바꾸기 (정규식과 단어 단위 지원), 줄 작업, 주석 전환, 코드 서식 지정 (JavaScript, TypeScript, JSON, HTML, XML, CSS)과 코드 접기.",
+    "**편집**: 실행 취소와 다시 실행, 찾기와 바꾸기 (정규식과 단어 단위 지원), 줄 작업, 주석 전환, 코드 서식 지정 (JavaScript, TypeScript, JSON, HTML, XML, SVG, CSS)과 코드 접기.",
     "**터치 조작**: 탭, 두 번 탭 또는 길게 눌러 단어 선택, 커서와 선택 핸들 끌기, 관성 스크롤과 두 손가락 확대. 끌기 돋보기는 기본적으로 꺼져 있으며 설정에서 켤 수 있습니다.",
     "**코드 도움**: 내장 JavaScript / TypeScript 언어 서비스와 AutoJs6 형식 선언으로 자동 완성, 호버 설명, 진단, 시그니처 도움말을 제공합니다. JSON 파일은 구문 진단을 제공합니다.",
-    "**다른 언어**: Python 과 Lua 는 오프라인 자동 완성, 진단, 정의로 이동을 제공하고, Java 와 Kotlin 은 자동 완성을 제공하며 Java 는 단일 파일 진단도 제공합니다.",
+    "**다른 언어**: Python 과 Lua 는 오프라인 자동 완성, 진단, 정의로 이동을 제공하고, Java 와 Kotlin 은 자동 완성을 제공하며 Java 는 단일 파일 진단도 제공합니다. HTML, XML, SVG, CSS 는 구문 강조를 제공합니다.",
     "**중단점**: 줄 번호를 길게 누르면 (마우스는 줄 번호를 오른쪽 클릭) AutoJs6 의 중단점 메뉴가 열리며, AutoJs6 6.8.1 이상이 필요합니다.",
     "**모양과 글꼴**: 테마, 글자 크기, 편집기 글꼴은 AutoJs6 의 \"코드 편집기 설정\" 에서 바꾸며, 글꼴은 내려받고 삭제할 수 있습니다.",
     "**큰 파일**: 큰 텍스트는 나누어 불러오고 아주 긴 줄은 경량 모드로 처리합니다. Ace 를 실행할 수 없으면 AutoJs6 가 JsDroidEditor 로 바꾸고 알립니다."
