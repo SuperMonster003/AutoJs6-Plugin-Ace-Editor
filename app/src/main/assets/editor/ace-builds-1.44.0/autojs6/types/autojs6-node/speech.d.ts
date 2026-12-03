@@ -69,11 +69,16 @@ declare module "speech" {
             | 'FEATURE_UNAVAILABLE'
             | 'RESIDENT_UNAVAILABLE'
             | 'LEASE_NOT_FOUND'
+            | 'MICROPHONE_BUSY'
             | 'INTERNAL';
 
-        /** What the plugin implements; a call whose feature is missing fails with `PLUGIN_INCOMPATIBLE`. */
+        /**
+         * What the plugin implements; a call whose feature is missing fails with `PLUGIN_INCOMPATIBLE`. 3-Macaw Speech 1.7.0
+         * adds `speechTimestamps` (the `timestamps` option), `speechPause` (pausing wake sessions and the resident wake word,
+         * offered by the Rhino module only) and `speechAutoYield` (the `autoYield` option).
+         */
         type Feature = 'asr' | 'asrStreaming' | 'vad' | 'kws' | 'tts' | 'ttsSystemEngine' | 'models' | 'audioDecode' | 'speaker' | 'diarization' | 'languageId' | 'audioTagging'
-            | 'speechPrepare' | 'speechResident' | 'speechBackgroundWake';
+            | 'speechPrepare' | 'speechResident' | 'speechBackgroundWake' | 'speechTimestamps' | 'speechPause' | 'speechAutoYield';
 
         /** Model kinds: recognition, synthesis, keyword spotting (wake words) and voice activity detection. */
         type Kind = 'asr' | 'tts' | 'kws' | 'vad' | 'speaker' | 'segment' | 'langid' | 'tagger';
@@ -147,6 +152,12 @@ declare module "speech" {
             vad?: boolean;
             /** PCM only: input sample rate, 8000 to 192000; default 16000. WAV files carry their own rate. */
             sampleRate?: number;
+            /**
+             * Gives every segment (and every `final` event of a session) the `words` with their times; default false.
+             * Needs the feature `speechTimestamps` (3-Macaw Speech 1.7.0, AutoJs6 6.8.1): an older plugin recognizes as
+             * usual and warns with `FEATURE_UNAVAILABLE`, as does a model without word times.
+             */
+            timestamps?: boolean;
         }
 
         interface ListenOptions extends Omit<RecognizeOptions, 'sampleRate'> {
@@ -211,6 +222,13 @@ declare module "speech" {
              * events (feature `speechBackgroundWake`, AutoJs6 6.8.1 and later); default false.
              */
             background?: boolean;
+            /**
+             * Whether the session yields the microphone while another app records (`paused` / `resumed` with the reason
+             * `'app'`). Without it a `background` session follows the plugin's setting "Yield the microphone to other apps"
+             * and other sessions do not yield; `true` needs the feature `speechAutoYield` (3-Macaw Speech 1.7.0,
+             * AutoJs6 6.8.1). Not accepted inside `thenListen`.
+             */
+            autoYield?: boolean;
         }
 
         interface PrepareOptions {
@@ -247,12 +265,22 @@ declare module "speech" {
         /** A keyword (action `'open'`) or a rule object. */
         type ResidentRule = string | ResidentRuleObject;
 
-        /** At most 10 rules; `set` replaces every rule. */
-        type ResidentConfigInput = { rules: readonly ResidentRule[] } | readonly ResidentRule[];
+        /**
+         * At most 10 rules; `set` replaces every rule. `autoYield` (feature `speechAutoYield`, 3-Macaw Speech 1.7.0) writes
+         * the plugin's setting "Yield the microphone to other apps"; with it alone the rules stay.
+         */
+        type ResidentConfigInput =
+            | { rules: readonly ResidentRule[]; autoYield?: boolean }
+            | { rules?: undefined; autoYield: boolean }
+            | readonly ResidentRule[];
 
         interface ResidentConfig {
             readonly enabled: boolean;
             readonly rules: StoredResidentRule[];
+            /** Whether a Rhino script paused the resident wake word (3-Macaw Speech 1.7.0). */
+            readonly paused?: boolean;
+            /** The plugin's setting "Yield the microphone to other apps" (3-Macaw Speech 1.7.0). */
+            readonly autoYield?: boolean;
         }
 
         interface StoredResidentRule {
@@ -332,6 +360,16 @@ declare module "speech" {
             readonly event?: string;
         }
 
+        /**
+         * A character (Chinese, Japanese kana) or word with its times, on the time line of its segment. The texts of
+         * a segment's words joined give its text (a word keeps its leading space); the end is the start of the next word.
+         */
+        interface Word {
+            readonly text: string;
+            readonly startMillis: number;
+            readonly endMillis: number;
+        }
+
         interface Segment {
             readonly startMillis: number;
             readonly endMillis: number;
@@ -339,9 +377,11 @@ declare module "speech" {
             readonly text: string;
             readonly language?: string;
             readonly tags?: Tags;
+            /** With `timestamps: true` when the plugin and the model give word times. */
+            readonly words?: Word[];
         }
 
-        /** @see https://docs.autojs6.com/#/speechRecognitionResultType */
+        /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechRecognitionResultType */
         interface Recognition {
             /** The whole text. */
             readonly text: string;
@@ -395,6 +435,8 @@ declare module "speech" {
             readonly endMillis: number;
             readonly language?: string;
             readonly tags?: Tags;
+            /** With `timestamps: true` when the plugin and the model give word times. */
+            readonly words?: Word[];
         }
 
         interface VadEvent {
@@ -422,7 +464,7 @@ declare module "speech" {
         /**
          * The dictation session of {@link API.listen}, or a dictation round of a wake session.
          * `end` is the terminal event of a `listen` session.
-         * @see https://docs.autojs6.com/#/speechSessionType
+         * @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechSessionType
          */
         interface Session {
             /** The plugin's session id from `ready`, null before it. */
@@ -480,15 +522,18 @@ declare module "speech" {
             warning: Problem;
             error: SpeechError;
             end: WakeEndEvent;
-            /** With `background`: the session yielded the microphone to another session. */
+            /**
+             * With `background`: the session yielded the microphone to another session; with `autoYield`: to another app
+             * (`reason` `'app'`). The session stays active.
+             */
             paused: Readonly<Record<string, unknown>> | undefined;
-            /** With `background`: keyword spotting resumed after the session it yielded to ended. */
+            /** Keyword spotting resumed after the session or app it yielded to ended. */
             resumed: Readonly<Record<string, unknown>> | undefined;
         }
 
         /**
          * The wake word session of {@link API.wake}; `end` is its terminal event.
-         * @see https://docs.autojs6.com/#/speechWakeSessionType
+         * @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechWakeSessionType
          */
         interface WakeSession {
             /** The keywords as the script wrote them. */
@@ -522,7 +567,7 @@ declare module "speech" {
             readonly noticeUrl?: string;
         }
 
-        /** @see https://docs.autojs6.com/#/speechModelInfoType */
+        /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechModelInfoType */
         interface ModelInfo {
             readonly id: string;
             readonly kind: Kind;

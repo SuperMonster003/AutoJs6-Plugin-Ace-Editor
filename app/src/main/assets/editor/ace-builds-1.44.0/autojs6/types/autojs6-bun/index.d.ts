@@ -1007,6 +1007,11 @@ declare module "autojs6:bun-host" {
           presetsAsync(callOptions?: FilesBatchRename.CallOptions): Promise<FilesBatchRename.Preset[]>;
           importPresets(json: string | FilesBatchRename.PresetDocument, options?: FilesBatchRename.ImportPresetsOptions | null, callOptions?: FilesBatchRename.CallOptions): Promise<FilesBatchRename.ImportPresetsResult>;
           importPresetsAsync(json: string | FilesBatchRename.PresetDocument, options?: FilesBatchRename.ImportPresetsOptions | null, callOptions?: FilesBatchRename.CallOptions): Promise<FilesBatchRename.ImportPresetsResult>;
+          /**
+           * False in a packaged application (AutoJs6 6.8.1 or later): the call itself, plan, preview, apply, presets and
+           * importPresets reject with PACKAGED_APP_UNAVAILABLE there; nothing is journaled, so history answers [], deleteHistory
+           * false, clearHistory 0 and undo rejects with UNDO_UNAVAILABLE, after the same argument checks.
+           */
           isAvailable(callOptions?: FilesBatchRename.CallOptions): Promise<boolean>;
         }
 
@@ -1026,6 +1031,8 @@ declare module "autojs6:bun-host" {
                 | 'PLAN_STALE'
                 | 'IO_FAILED'
                 | 'UNDO_UNAVAILABLE'
+                /** A packaged application (AutoJs6 6.8.1 or later): the Batch Rename plugin is only used by AutoJs6. */
+                | 'PACKAGED_APP_UNAVAILABLE'
                 | 'INTERNAL';
 
             /** `name` is `'BatchRenameError'`; `toString()` yields `BatchRenameError [CODE]: message`; `message` is not enumerable. */
@@ -3271,11 +3278,16 @@ declare module "autojs6:bun-host" {
                 | 'FEATURE_UNAVAILABLE'
                 | 'RESIDENT_UNAVAILABLE'
                 | 'LEASE_NOT_FOUND'
+                | 'MICROPHONE_BUSY'
                 | 'INTERNAL';
 
-            /** What the plugin implements; a call whose feature is missing fails with `PLUGIN_INCOMPATIBLE`. */
+            /**
+             * What the plugin implements; a call whose feature is missing fails with `PLUGIN_INCOMPATIBLE`. 3-Macaw Speech 1.7.0
+             * adds `speechTimestamps` (the `timestamps` option), `speechPause` (pausing wake sessions and the resident wake word,
+             * offered by the Rhino module only) and `speechAutoYield` (the `autoYield` option).
+             */
             type Feature = 'asr' | 'asrStreaming' | 'vad' | 'kws' | 'tts' | 'ttsSystemEngine' | 'models' | 'audioDecode' | 'speaker' | 'diarization' | 'languageId' | 'audioTagging'
-                | 'speechPrepare' | 'speechResident' | 'speechBackgroundWake';
+                | 'speechPrepare' | 'speechResident' | 'speechBackgroundWake' | 'speechTimestamps' | 'speechPause' | 'speechAutoYield';
 
             /** Model kinds: recognition, synthesis, keyword spotting (wake words) and voice activity detection. */
             type Kind = 'asr' | 'tts' | 'kws' | 'vad' | 'speaker' | 'segment' | 'langid' | 'tagger';
@@ -3349,6 +3361,12 @@ declare module "autojs6:bun-host" {
                 vad?: boolean;
                 /** PCM only: input sample rate, 8000 to 192000; default 16000. WAV files carry their own rate. */
                 sampleRate?: number;
+                /**
+                 * Gives every segment (and every `final` event of a session) the `words` with their times; default false.
+                 * Needs the feature `speechTimestamps` (3-Macaw Speech 1.7.0, AutoJs6 6.8.1): an older plugin recognizes as
+                 * usual and warns with `FEATURE_UNAVAILABLE`, as does a model without word times.
+                 */
+                timestamps?: boolean;
             }
 
             interface ListenOptions extends Omit<RecognizeOptions, 'sampleRate'> {
@@ -3413,6 +3431,13 @@ declare module "autojs6:bun-host" {
                  * events (feature `speechBackgroundWake`, AutoJs6 6.8.1 and later); default false.
                  */
                 background?: boolean;
+                /**
+                 * Whether the session yields the microphone while another app records (`paused` / `resumed` with the reason
+                 * `'app'`). Without it a `background` session follows the plugin's setting "Yield the microphone to other apps"
+                 * and other sessions do not yield; `true` needs the feature `speechAutoYield` (3-Macaw Speech 1.7.0,
+                 * AutoJs6 6.8.1). Not accepted inside `thenListen`.
+                 */
+                autoYield?: boolean;
             }
 
             interface PrepareOptions {
@@ -3449,12 +3474,22 @@ declare module "autojs6:bun-host" {
             /** A keyword (action `'open'`) or a rule object. */
             type ResidentRule = string | ResidentRuleObject;
 
-            /** At most 10 rules; `set` replaces every rule. */
-            type ResidentConfigInput = { rules: readonly ResidentRule[] } | readonly ResidentRule[];
+            /**
+             * At most 10 rules; `set` replaces every rule. `autoYield` (feature `speechAutoYield`, 3-Macaw Speech 1.7.0) writes
+             * the plugin's setting "Yield the microphone to other apps"; with it alone the rules stay.
+             */
+            type ResidentConfigInput =
+                | { rules: readonly ResidentRule[]; autoYield?: boolean }
+                | { rules?: undefined; autoYield: boolean }
+                | readonly ResidentRule[];
 
             interface ResidentConfig {
                 readonly enabled: boolean;
                 readonly rules: StoredResidentRule[];
+                /** Whether a Rhino script paused the resident wake word (3-Macaw Speech 1.7.0). */
+                readonly paused?: boolean;
+                /** The plugin's setting "Yield the microphone to other apps" (3-Macaw Speech 1.7.0). */
+                readonly autoYield?: boolean;
             }
 
             interface StoredResidentRule {
@@ -3534,6 +3569,16 @@ declare module "autojs6:bun-host" {
                 readonly event?: string;
             }
 
+            /**
+             * A character (Chinese, Japanese kana) or word with its times, on the time line of its segment. The texts of
+             * a segment's words joined give its text (a word keeps its leading space); the end is the start of the next word.
+             */
+            interface Word {
+                readonly text: string;
+                readonly startMillis: number;
+                readonly endMillis: number;
+            }
+
             interface Segment {
                 readonly startMillis: number;
                 readonly endMillis: number;
@@ -3541,9 +3586,11 @@ declare module "autojs6:bun-host" {
                 readonly text: string;
                 readonly language?: string;
                 readonly tags?: Tags;
+                /** With `timestamps: true` when the plugin and the model give word times. */
+                readonly words?: Word[];
             }
 
-            /** @see https://docs.autojs6.com/#/speechRecognitionResultType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechRecognitionResultType */
             interface Recognition {
                 /** The whole text. */
                 readonly text: string;
@@ -3597,6 +3644,8 @@ declare module "autojs6:bun-host" {
                 readonly endMillis: number;
                 readonly language?: string;
                 readonly tags?: Tags;
+                /** With `timestamps: true` when the plugin and the model give word times. */
+                readonly words?: Word[];
             }
 
             interface VadEvent {
@@ -3624,7 +3673,7 @@ declare module "autojs6:bun-host" {
             /**
              * The dictation session of {@link API.listen}, or a dictation round of a wake session.
              * `end` is the terminal event of a `listen` session.
-             * @see https://docs.autojs6.com/#/speechSessionType
+             * @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechSessionType
              */
             interface Session {
                 /** The plugin's session id from `ready`, null before it. */
@@ -3682,15 +3731,18 @@ declare module "autojs6:bun-host" {
                 warning: Problem;
                 error: SpeechError;
                 end: WakeEndEvent;
-                /** With `background`: the session yielded the microphone to another session. */
+                /**
+                 * With `background`: the session yielded the microphone to another session; with `autoYield`: to another app
+                 * (`reason` `'app'`). The session stays active.
+                 */
                 paused: Readonly<Record<string, unknown>> | undefined;
-                /** With `background`: keyword spotting resumed after the session it yielded to ended. */
+                /** Keyword spotting resumed after the session or app it yielded to ended. */
                 resumed: Readonly<Record<string, unknown>> | undefined;
             }
 
             /**
              * The wake word session of {@link API.wake}; `end` is its terminal event.
-             * @see https://docs.autojs6.com/#/speechWakeSessionType
+             * @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechWakeSessionType
              */
             interface WakeSession {
                 /** The keywords as the script wrote them. */
@@ -3724,7 +3776,7 @@ declare module "autojs6:bun-host" {
                 readonly noticeUrl?: string;
             }
 
-            /** @see https://docs.autojs6.com/#/speechModelInfoType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/speechModelInfoType */
             interface ModelInfo {
                 readonly id: string;
                 readonly kind: Kind;
@@ -4048,7 +4100,7 @@ declare module "autojs6:bun-host" {
             /** A file path or an options object naming the book. */
             type Source = string | OpenOptions;
 
-            /** @see https://docs.autojs6.com/#/epubBookType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/epubBookType */
             interface Metadata {
                 title: string;
                 authors: string[];
@@ -4082,7 +4134,7 @@ declare module "autojs6:bun-host" {
                 title?: string;
             }
 
-            /** A Readium locator (its JSON form). @see https://docs.autojs6.com/#/epubLocatorType */
+            /** A Readium locator (its JSON form). @see https://supermonster003.github.io/AutoJs6-Documentation/#/epubLocatorType */
             interface Locator {
                 /** Publication-relative resource href, the same strings as in the toc, reading order and search hits. */
                 href: string;
@@ -4166,7 +4218,7 @@ declare module "autojs6:bun-host" {
              * Types and ranges are strict (`INVALID_ARGUMENT`, nothing is clamped); unknown keys are
              * reported through one `error` event with `UNSUPPORTED_PREFERENCE` while the known part
              * applies. Applied preferences become the reader's global defaults.
-             * @see https://docs.autojs6.com/#/epubReaderSessionType
+             * @see https://supermonster003.github.io/AutoJs6-Documentation/#/epubReaderSessionType
              */
             interface Preferences {
                 /** 0.5 to 3.0, relative font size. */
@@ -4454,7 +4506,7 @@ declare module "autojs6:bun-host" {
                 tls?: TlsMode;
             }
 
-            /** @see https://docs.autojs6.com/#/mailAccountOptionsType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/mailAccountOptionsType */
             interface AccountOptions {
                 /** Provider preset; explicit fields override it. Not inferred from `address`. */
                 provider?: ProviderId | string;
@@ -4588,7 +4640,7 @@ declare module "autojs6:bun-host" {
                 toString(): string;
             }
 
-            /** @see https://docs.autojs6.com/#/mailMessageType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/mailMessageType */
             interface Attachment {
                 /** MIME part number such as `'2'` or `'1.2'`. */
                 partId: string;
@@ -4606,7 +4658,7 @@ declare module "autojs6:bun-host" {
                 downloadAsync(target?: string, options?: DownloadAsyncOptions, callOptions?: CallOptions): Promise<string>;
             }
 
-            /** @see https://docs.autojs6.com/#/mailMessageType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/mailMessageType */
             interface Message {
                 uid: Uid;
                 folder: string;
@@ -4751,7 +4803,7 @@ declare module "autojs6:bun-host" {
                 unseenOnly?: boolean;
             }
 
-            /** @see https://docs.autojs6.com/#/mailSearchQueryType */
+            /** @see https://supermonster003.github.io/AutoJs6-Documentation/#/mailSearchQueryType */
             interface SearchQuery {
                 from?: string;
                 to?: string;
@@ -4848,7 +4900,7 @@ declare module "autojs6:bun-host" {
 
             type WatchCloseReason = 'stopped' | 'error' | 'closed' | 'script-exit' | 'plugin-died' | 'overflow' | string;
 
-            /** The event emitter returned by `watch`. @see https://docs.autojs6.com/#/mailClientType */
+            /** The event emitter returned by `watch`. @see https://supermonster003.github.io/AutoJs6-Documentation/#/mailClientType */
             interface WatchEventMap {
                 message: [message: Message, watch: Watch];
                 mode: [mode: 'idle' | 'poll'];
@@ -5017,7 +5069,7 @@ declare module "autojs6:bun-host" {
 
             /**
              * The session object returned by {@link connect}.
-             * @see https://docs.autojs6.com/#/mailClientType
+             * @see https://supermonster003.github.io/AutoJs6-Documentation/#/mailClientType
              */
             interface Client extends Operations {
 
@@ -6981,7 +7033,10 @@ declare module "autojs6:bun-host" {
           readonly confidence: number;
           readonly bounds: RuntimeFlow.Bounds;
         }
-        /** Rhino's YoloDetector; failures carry Rhino's YOLO_* codes in error.code. */
+        /**
+         * Rhino's YoloDetector; failures carry Rhino's YOLO_* codes in error.code. In a packaged application (AutoJs6 6.8.1 or
+         * later) yolo.load rejects with code PACKAGED_APP_UNAVAILABLE: the yolo module is only available in AutoJs6.
+         */
         export interface YoloDetector {
           readonly id: string;
           readonly component: string;
@@ -7524,6 +7579,8 @@ declare module "autojs6:bun-host" {
           /**
            * Rhino's plugins.tools: the tools of installed tool-provider plugins, USER_GRANTED providers included as in Rhino
            * (grant plugintools.control).
+           * In a packaged application (AutoJs6 6.8.1 or later) list() and providers() answer [] and call rejects with code
+           * ERR_AUTOJS6_PLUGIN_TOOLS_PACKAGED_APP_UNAVAILABLE.
            */
           readonly tools: PluginToolsModule;
         }
@@ -7546,6 +7603,7 @@ declare module "autojs6:bun-host" {
             editAsync(path: string, options?: EditOptions | null, callOptions?: CallOptions): Promise<string | null>;
             convert(path: string, options?: ConvertOptions | null, callOptions?: CallOptions): Promise<WrittenImage>;
             convertAsync(path: string, options?: ConvertOptions | null, callOptions?: CallOptions): Promise<WrittenImage>;
+            /** False in a packaged application (AutoJs6 6.8.1 or later), where the other members reject with PACKAGED_APP_UNAVAILABLE. */
             isAvailable(callOptions?: CallOptions): Promise<boolean>;
             isAvailableAsync(callOptions?: CallOptions): Promise<boolean>;
         }
@@ -7569,6 +7627,8 @@ declare module "autojs6:bun-host" {
                 | 'CANCELLED'
                 | 'TIMEOUT'
                 | 'IO'
+                /** A packaged application (AutoJs6 6.8.1 or later): the gallery module is only available in AutoJs6. */
+                | 'PACKAGED_APP_UNAVAILABLE'
                 | 'INTERNAL';
 
             /** `name` is `'GalleryError'`; `toString()` yields `GalleryError [CODE]: message`; `message` is not enumerable. */
@@ -7694,7 +7754,7 @@ declare module "autojs6:bun-host" {
             /**
              * The event emitter returned by {@link API.view}. The script keeps running while the
              * session is open; `close` is the terminal event.
-             * @see https://docs.autojs6.com/#/galleryViewSessionType
+             * @see https://supermonster003.github.io/AutoJs6-Documentation/#/galleryViewSessionType
              */
             interface ViewSession {
                 /** Absolute image paths in page order. */
@@ -7743,7 +7803,10 @@ declare module "autojs6:bun-host" {
 
         interface API {
             readonly CameraError: CameraErrorConstructor;
-            /** Whether the 3-Prism Camera plugin is installed, enabled and compatible. */
+            /**
+             * Whether the 3-Prism Camera plugin is installed, enabled and compatible. False in a packaged application
+             * (AutoJs6 6.8.1 or later), where the other members reject with PACKAGED_APP_UNAVAILABLE.
+             */
             isAvailable(callOptions?: CallOptions): Promise<boolean>;
             capabilities(callOptions?: CallOptions): Promise<Capabilities>;
             list(callOptions?: CallOptions): Promise<CameraInfo[]>;
@@ -7780,6 +7843,8 @@ declare module "autojs6:bun-host" {
                 | 'SESSION_CLOSED'
                 | 'TIMEOUT'
                 | 'LIMIT_EXCEEDED'
+                /** A packaged application (AutoJs6 6.8.1 or later): the camera module is only available in AutoJs6. */
+                | 'PACKAGED_APP_UNAVAILABLE'
                 | 'INTERNAL'
                 /** callOptions.signal ended the call. */
                 | 'CANCELLED';
@@ -7984,13 +8049,17 @@ declare module "autojs6:bun-host" {
     export namespace RuntimeVideo {
         interface API {
             readonly MediaStudioError: MediaStudioErrorConstructor;
-            /** Whether the 3-Slate Studio plugin is installed, enabled and compatible. */
+            /**
+             * Whether the 3-Slate Studio plugin is installed, enabled and compatible. False in a packaged application (AutoJs6
+             * 6.8.1 or later), where version, tasks, the processing methods and subtitles reject with PACKAGED_APP_UNAVAILABLE and
+             * record still works.
+             */
             isAvailable(): Promise<boolean>;
             /** The plugin's version, contract version and the operations it runs. */
             version(): Promise<VersionInfo>;
             /** The tasks of this script (video and audio). */
             tasks(): Promise<TaskInfo[]>;
-            /** Cancels every unfinished task of this script and answers how many. */
+            /** Cancels every unfinished task of this script and answers how many; 0 in a packaged application. */
             cancelAll(): Promise<number>;
             /**
              * Starts a screen recording (by AutoJs6, no plugin needed) and answers its handle; one per script
@@ -8097,6 +8166,8 @@ declare module "autojs6:bun-host" {
                 | 'TASK_NOT_FOUND'
                 | 'LIBRARY_MISSING'
                 | 'PERMISSION_DENIED'
+                /** A packaged application (AutoJs6 6.8.1 or later): processing is only available in AutoJs6. */
+                | 'PACKAGED_APP_UNAVAILABLE'
                 | 'INTERNAL_ERROR';
 
             /** `name` is `'MediaStudioError'`; `toString()` yields `MediaStudioError [CODE, task N]: message`; `message` is not enumerable. */
@@ -8576,10 +8647,15 @@ declare module "autojs6:bun-host" {
     export namespace RuntimeAudio {
         interface API {
             readonly MediaStudioError: RuntimeVideo.MediaStudioErrorConstructor;
+            /**
+             * False in a packaged application (AutoJs6 6.8.1 or later), where version, tasks and the processing methods reject
+             * with PACKAGED_APP_UNAVAILABLE and record still works.
+             */
             isAvailable(): Promise<boolean>;
             version(): Promise<RuntimeVideo.VersionInfo>;
             /** The tasks of this script (video and audio). */
             tasks(): Promise<RuntimeVideo.TaskInfo[]>;
+            /** 0 in a packaged application. */
             cancelAll(): Promise<number>;
             /**
              * Starts a sound recording (by AutoJs6, no plugin needed) and answers its handle: `microphone` (default),

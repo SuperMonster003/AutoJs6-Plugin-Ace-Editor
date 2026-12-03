@@ -15647,8 +15647,13 @@
                 {
                     "name": "get",
                     "type": "function",
-                    "doc": "get(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "get(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "get(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "get(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "get(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "get(url: string, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "get(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "getAsync",
@@ -15659,8 +15664,13 @@
                 {
                     "name": "head",
                     "type": "function",
-                    "doc": "head(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "head(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "head(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "head(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "head(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "head(url: string, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "head(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "headAsync",
@@ -15671,8 +15681,13 @@
                 {
                     "name": "post",
                     "type": "function",
-                    "doc": "post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "post(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "postAsync",
@@ -15683,8 +15698,13 @@
                 {
                     "name": "postJson",
                     "type": "function",
-                    "doc": "postJson(url: string, data: any, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "postJson(url: string, data: any, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "postJson(url: string, data: any, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "postJson(url: string, data: any, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "postJson(url: string, data: any, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "postJson(url: string, data: any, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "postJson(url: string, data: any, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "postJsonAsync",
@@ -15695,8 +15715,13 @@
                 {
                     "name": "postMultipart",
                     "type": "function",
-                    "doc": "postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "postMultipart(url: string, files: Http.MultipartFiles, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "postMultipartAsync",
@@ -15707,8 +15732,13 @@
                 {
                     "name": "request",
                     "type": "function",
-                    "doc": "request(url: string, options: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "request(url: string, options: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "request(url: string, options: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "request(url: string, options: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "request(url: string, options: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "request(url: string, options: Http.RequestBuilderOptions, callback: Http.Callback): void;",
+                        "request(url: string, options: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "requestAsync",
@@ -15719,8 +15749,13 @@
                 {
                     "name": "put",
                     "type": "function",
-                    "doc": "put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "put(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "putAsync",
@@ -15731,14 +15766,24 @@
                 {
                     "name": "delete",
                     "type": "function",
-                    "doc": "delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "delete(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "del",
                     "type": "function",
-                    "doc": "del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;",
-                    "signature": "del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    "doc": "del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signature": "del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                    "signatures": [
+                        "del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;",
+                        "del(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;",
+                        "del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;"
+                    ]
                 },
                 {
                     "name": "deleteAsync",
@@ -40159,8 +40204,8 @@
                 {
                     "name": "set",
                     "type": "function",
-                    "doc": "set(config: { rules: readonly (string | ResidentRule)[]; } | readonly (string | ResidentRule)[]): ResidentConfig;",
-                    "signature": "set(config: { rules: readonly (string | ResidentRule)[]; } | readonly (string | ResidentRule)[]): ResidentConfig;"
+                    "doc": "set(config: { rules: readonly (string | ResidentRule)[]; autoYield?: boolean; } | { rules?: undefined; autoYield: boolean; } | readonly (string | ResidentRule)[]): ResidentConfig;",
+                    "signature": "set(config: { rules: readonly (string | ResidentRule)[]; autoYield?: boolean; } | { rules?: undefined; autoYield: boolean; } | readonly (string | ResidentRule)[]): ResidentConfig;"
                 },
                 {
                     "name": "enable",
@@ -40179,6 +40224,24 @@
                     "type": "variable",
                     "doc": "enabled: boolean;",
                     "signature": "enabled: boolean;"
+                },
+                {
+                    "name": "pause",
+                    "type": "function",
+                    "doc": "pause(): ResidentPause;",
+                    "signature": "pause(): ResidentPause;"
+                },
+                {
+                    "name": "resume",
+                    "type": "function",
+                    "doc": "resume(): ResidentPause;",
+                    "signature": "resume(): ResidentPause;"
+                },
+                {
+                    "name": "paused",
+                    "type": "variable",
+                    "doc": "paused: boolean;",
+                    "signature": "paused: boolean;"
                 },
                 {
                     "name": "on",

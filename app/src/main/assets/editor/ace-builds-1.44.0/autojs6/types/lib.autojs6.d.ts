@@ -2280,21 +2280,39 @@ declare namespace AutoJs6 {
 
     interface Http {
         client(): okhttp3.OkHttpClient;
+        get(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        get(url: string, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         get(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         getAsync(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        head(url: string, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        head(url: string, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         head(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         headAsync(url: string, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        post(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         post(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         postAsync(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        postJson(url: string, data: any, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        postJson(url: string, data: any, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         postJson(url: string, data: any, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         postJsonAsync(url: string, data: any, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        postMultipart(url: string, files: Http.MultipartFiles, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         postMultipart(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         postMultipartAsync(url: string, files: Http.MultipartFiles, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        request(url: string, options: Http.RequestBuilderOptions): Http.WrappedResponse;
+        request(url: string, options: Http.RequestBuilderOptions, callback: Http.Callback): void;
         request(url: string, options: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         requestAsync(url: string, options: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        put(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         put(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         putAsync(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
+        delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        delete(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         delete(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
+        del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions): Http.WrappedResponse;
+        del(url: string, data: Http.RequestData | undefined, options: Http.RequestBuilderOptions | undefined, callback: Http.Callback): void;
         del(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Http.WrappedResponse | void;
         deleteAsync(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
         delAsync(url: string, data?: Http.RequestData, options?: Http.RequestBuilderOptions, callback?: Http.Callback): Promise<Http.WrappedResponse>;
@@ -6715,10 +6733,13 @@ declare namespace AutoJs6 {
 
     interface Speech_resident {
         get(): ResidentConfig;
-        set(config: { rules: readonly (string | ResidentRule)[]; } | readonly (string | ResidentRule)[]): ResidentConfig;
+        set(config: { rules: readonly (string | ResidentRule)[]; autoYield?: boolean; } | { rules?: undefined; autoYield: boolean; } | readonly (string | ResidentRule)[]): ResidentConfig;
         enable(): ResidentSwitch;
         disable(): ResidentSwitch;
         enabled: boolean;
+        pause(): ResidentPause;
+        resume(): ResidentPause;
+        paused: boolean;
         on(event: "hit", listener: (hit: ResidentHit) => void): void;
         off(event: "hit", listener?: (hit: ResidentHit) => void): void;
     }
