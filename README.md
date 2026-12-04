@@ -190,7 +190,7 @@ adb install -r .\app\build\outputs\apk\debug\autojs6-plugin-ace-editor-v2.51.0-u
 
 # v2.51.0
 
-###### 2026/11/17
+###### 2026/12/05
 
 * `新增` 行号栏支持长按行号打开 AutoJs6 的断点菜单, 用于添加断点, 条件断点与日志点, 或编辑, 启用/停用与移除已有断点; 使用鼠标时右键点击行号 (需要 AutoJs6 6.8.1, 更早的版本中长按行号不做任何操作)
 * `新增` HTML, XML, SVG 与 CSS 文件按各自的语法高亮显示 (此前显示为纯文本), 可以折叠代码块与切换注释, 换行时自动缩进, HTML 中的脚本与样式分别按 JavaScript 与 CSS 着色; 输入时 HTML 提示标签名与属性名, CSS 提示属性名, 两者还提供代码片段 (例如 HTML 的 table, CSS 的 bg); 这些文件不提供 JavaScript 的补全与错误检查

@@ -190,7 +190,7 @@ Las instalaciones de producción deben utilizar una firma en la que confíe Auto
 
 # v2.51.0
 
-###### 2026/11/17
+###### 2026/12/05
 
 * `Función` Una pulsación larga sobre un número de línea del margen de números de línea abre el menú de puntos de interrupción de AutoJs6, para añadir un punto de interrupción, un punto de interrupción condicional o un punto de registro, o para editar, activar/desactivar o eliminar uno existente; con un ratón, clic derecho sobre el número de línea (requiere AutoJs6 6.8.1; en versiones anteriores una pulsación larga sobre un número de línea no hace nada)
 * `Función` Los archivos HTML, XML, SVG y CSS se resaltan según su lenguaje (antes se mostraban como texto sin formato), con plegado de código, activación y desactivación de comentarios y sangría automática al pulsar Intro; los scripts y estilos dentro de HTML se colorean como JavaScript y CSS; al escribir, HTML sugiere nombres de etiquetas y atributos y CSS nombres de propiedades, y ambos ofrecen fragmentos de código (por ejemplo table en HTML y bg en CSS); estos archivos no tienen autocompletado ni comprobación de errores de JavaScript

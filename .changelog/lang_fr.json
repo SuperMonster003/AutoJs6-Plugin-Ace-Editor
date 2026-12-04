@@ -6,7 +6,7 @@
   "changelog_label_dependency": "Dépendance",
   "$data": {
     "v2.51.0": {
-      "released_date": "2026/11/17",
+      "released_date": "2026/12/05",
       "feature": [
         "Un appui long sur un numéro de ligne de la gouttière ouvre le menu des points d'arrêt d'AutoJs6, pour ajouter un point d'arrêt, un point d'arrêt conditionnel ou un point de journalisation, ou pour modifier, activer/désactiver ou supprimer un point d'arrêt existant; avec une souris, clic droit sur le numéro de ligne (nécessite AutoJs6 6.8.1; dans les versions antérieures, un appui long sur un numéro de ligne ne fait rien)",
         "Les fichiers HTML, XML, SVG et CSS sont colorés selon leur langage (ils étaient affichés en texte brut), avec le pliage du code, l'activation et la désactivation des commentaires et l'indentation automatique à chaque nouvelle ligne; les scripts et les styles dans le HTML sont colorés comme du JavaScript et du CSS; pendant la saisie, le HTML propose les noms de balises et d'attributs et le CSS les noms de propriétés, et tous deux proposent des extraits de code (par exemple table en HTML, bg en CSS); ces fichiers n'ont ni complétion ni vérification d'erreurs JavaScript",

@@ -190,7 +190,7 @@ Production installations should use a signature trusted by AutoJs6. In-process p
 
 # v2.51.0
 
-###### 2026/11/17
+###### 2026/12/05
 
 * `Feature` A long press on a line number of the gutter opens the breakpoint menu of AutoJs6, to add a breakpoint, a conditional breakpoint or a logpoint, or to edit, enable/disable or remove an existing one; with a mouse, right-click the line number (requires AutoJs6 6.8.1; on earlier versions a long press on a line number does nothing)
 * `Feature` HTML, XML, SVG and CSS files are highlighted as their languages (they were shown as plain text), with code folding, comment toggling and indentation on Enter; scripts and styles inside HTML are colored as JavaScript and CSS; while typing, HTML suggests tag and attribute names and CSS suggests property names, and both offer code snippets (for example table in HTML, bg in CSS); these files get no JavaScript completion or error checking
