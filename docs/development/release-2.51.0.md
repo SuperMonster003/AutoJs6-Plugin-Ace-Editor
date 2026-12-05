@@ -1,14 +1,17 @@
 # Ace Editor 2.51.0
 
-Release candidate prepared on 2026-11-17, rebuilt on 2026-11-18 at `2d0619a` (Q199, below) and again on 2026-11-19 at
-`6da6497` (the stop line of dark themes, AutoJs6 3-Probe Debugger Q226 A, and breakpoint requests past the end of the
-document, Q227 A, below). versionCode: 437. Not tagged, pushed or published yet; the tag, the GitHub release and the
-official index entry wait for the maintainer.
+Validated on 2026-12-05. Final versionCode: 451. The release commit is `19419c6` (the `released_date` 2026/12/05 of
+the ten changelogs and `VERSION_BUILD` 451); the final APKs below were built there, and the tag `v2.51.0` points to
+it. This file was updated after that commit. This is the last version of the plugin: AutoJs6 and its official plugins
+are no longer maintained after AutoJs6 6.8.1.
 
-The "Beautify code" changes of 2026-11-27 and 11-28 (AutoJs6 feedback-680 P36, P38 and P39, below) came after that
-candidate, as did the completion declarations committed after `6da6497`; a new candidate has to be built and checked
-before publishing. This version is published with the release gate of AutoJs6 3-Probe Debugger P7 (AutoJs6
-feedback-680 Q213), not on its own.
+Earlier candidates were prepared on 2026-11-17, rebuilt on 2026-11-18 at `2d0619a` (Q199, below) and again on
+2026-11-19 at `6da6497` (the stop line of dark themes, AutoJs6 3-Probe Debugger Q226 A, and breakpoint requests past the
+end of the document, Q227 A, below; versionCode 437); none of them was published. The "Beautify code" changes of
+2026-11-27 and 11-28 (AutoJs6 feedback-680 P36, P38 and P39) and the completion declarations committed after `6da6497`
+came after them, so the candidate was rebuilt at `19419c6` and checked again ("Final candidate" under Validation). This
+version is published with the release gate of AutoJs6 3-Probe Debugger P7 (AutoJs6 feedback-680 Q213), not on its own;
+the 3-Paper declarations stay in 2.51.0 (there is no 2.52.0).
 
 It brings together the changes after 2.50.0 (`docs/development/release-2.50.0.md`). It requires AutoJs6 build 5352 or
 later, as 2.50.0 does; the editor contract stays 7.
@@ -25,7 +28,9 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   `"gutterLongPress"` under `EditorPluginContract.EXTRA_HOST_CALLBACKS` in the session extras, so earlier hosts load the
   plugin as before and a long press on a line number does nothing there. The host side (the Ace engine of AutoJs6
   listing the callback and opening its breakpoint menu) comes with the 3-Probe Debugger editor panel (P8); the changelog
-  names AutoJs6 6.8.1, which must be checked against the version that actually contains it before publishing.
+  names AutoJs6 6.8.1, and the published 6.8.1 (tag `v6.8.1`, `a78049fa3`, build 7732) contains it (`gutterLongPress`
+  in `AceScriptEditorEngine`, `CodeEditor` and the editor API), as it contains the "Failed to format: %s" message of
+  refused "Beautify code" runs.
 - A touch held on a line number whose events reach the page only with the lift, keeping their times, is a long press
   too and goes to the host once on the lift (`2d0619a`, AutoJs6 3-Probe Debugger Q199 A): ColorOS under gesture
   navigation holds touches that start within about 24 dp of a side edge until they end, so on a OnePlus OPD2413 the left
@@ -105,8 +110,60 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
   - The changelog gets a feature entry (highlighting) and two fix entries (omitted end tags, the display mode), and
     the languages entry names SVG; the README (feature list, language table, instructions) names HTML, XML / SVG and
     CSS.
+- Script completion (declarations synced from AutoJs6-TypeScript-Declarations, four feature entries and one fix entry in
+  the changelog): the 3-Paper PDF 1.1.0 methods of `pdf` (`7cbf1df`), `Pdf.Outline` with the read-only `truncated`
+  (`b6e142b`), `warningCodes` next to `warnings` (`427bd08`) and the ranges in the pdf comments (`8365b62`); the
+  3-Tally Sheet 1.1.0 features of `xlsx` (`5e93c43`) and `XlsxError.maxScale` with the `format` option of `fill`
+  (`d82fde9`); the corrected `app.intentToShell` example and `app.fileProviderAuthority` (`33b8ce3`); the 3-Macaw
+  Speech 1.7.0 additions to `speech`, with the bundled declarations replaced by the declarations repository at
+  `7266601` (`d531814`). On 2026-12-05 every bundled declaration file (`autojs6/`, `autojs6-node/`, `autojs6-bun/`,
+  `android/`, `android.d.ts`, `libraries.d.ts`, `runtime-declarations.json`, `package.json` and `LICENSE`) was
+  compared with the published npm package `@sm003/autojs6-dts` 4.88.0 (tarball SHA-1 `80846439...`, `gitHead`
+  `09a7a25`): identical apart from line endings, so no further sync was needed (`09a7a25` changes only the README and
+  the changelog of that repository).
+- No link to autojs6.com is left in the repository (the finale domain migration tool lists no change and
+  `git grep autojs6.com` finds nothing), so the move of those links needed no change here.
 
 ## Validation
+
+### Final candidate (2026-12-05, `19419c6`)
+
+- Pre-push check (`prepush_check.py`): 6 / 6 (clean worktree, build number 451 / 451, generated documentation, icon
+  resources, `.python/tests`, `:app:testDebugUnitTest` with 204 tests in 41 classes and 0 failures).
+- Page checks on the development machine: `verify-ace-bridge.mjs` 72 / 72, `verify-overlay.mjs` 590 checks (36 touch
+  scenarios identical, 9 expected differences, 5 action mode scenarios), the TypeScript check of the 8 scripts
+  (TypeScript 6.0.3).
+- Signed release build (`:app:appendDigestToReleasedFiles` on the build worker): `verifyReleaseNativePageAlignment`
+  (16384 bytes), `verifySignedReleaseArtifacts` and the CRC32 names passed; each of the five APKs reports
+  `io.github.supermonster003.autojs6.plugin.ace.editor` 451 / 2.51.0, is not debuggable, passes `apksigner verify` and
+  is signed with the certificate `31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213`.
+- Debug build of the same tree (universal APK and its instrumentation APK) on read-only emulators of the build worker:
+  AVD_API_33 (WebView 109) 15 / 15 (`AceBeautifyDeviceTest` 6, `AceDocumentModeDeviceTest` 6,
+  `AceGutterLongPressDeviceTest` 2, `AceTouchInteractionDeviceTest` 1); AVD_API_29 (WebView 74) 14 / 15 with the
+  failure of `AceTouchInteractionDeviceTest` (B9 fling: the scroll had already stopped at 3219 when it was first read
+  60 ms after the lift), which passed when run again on its own (1 / 1). The first runs right after the cold boots
+  failed for the busy emulators, not for the plugin: on API 33 a "System UI isn't responding" dialog held the window
+  focus (15 cases "did not get window focus"; error dialogs were then turned off with `hide_error_dialogs`, nothing was
+  tapped), and the first one or two cases of each class waited more than 15 s for the page ("ACE editor did not become
+  ready").
+- The published AutoJs6 6.8.1 (x86_64 release APK `5b193179`, build 7732) with the final x86_64 APK (`1c18d1db`) on
+  AVD_API_33, `AutoJs6/tools/feedback-680/p36_ace_format_check.py` (menu "Edit" > "Beautify code"): the refused sample
+  showed "Failed to format: the result would have a syntax error at line 7 (SyntaxError: Unexpected token '{')" and
+  Python "Failed to format: formatting is not available for .py files", both with the code and the disabled Undo button
+  unchanged; the operator, HTML, XML and SVG samples were formatted (Undo enabled; `??=`, `||=`, `&&=`, `**=`, `>>>=`
+  and `|=` whole).
+- Sony G8441 (Android 9) with the published AutoJs6 6.8.1 (7732): the final arm64-v8a APK (`a994d481`) installed over
+  Ace Editor 2.0.4 (same signature). The device used JsDroidEditor, so the editor engine was set to Ace for the check
+  and back to JsDroidEditor afterwards. "Beautify code" from the menu formatted JavaScript (the operator sample, with
+  `??=`, `||=`, `&&=`, `**=`, `>>>=` and `|=` whole), TypeScript, JSON, HTML (the list sample with omitted end tags,
+  indented as if they were written), XML, CSS and SVG, each with Undo enabled and no failure message; a `.txt` file
+  with code in it showed as plain text; typing `table` in HTML and `bg` in CSS offered the Ace snippets, and picking
+  them expanded `<table border="0">` and `background: ;`; a long press on the number of line 3 opened the AutoJs6
+  breakpoint menu of that line, "Add breakpoint" put the marker, and a second long press offered Edit, Disable and
+  Remove. Screenshots were judged by the release session and kept in the AutoJs6 3-Probe board notes
+  (`release-chain/ace-g8441/`). The device keeps Ace Editor 2.51.0.
+
+### Earlier candidates
 
 - JVM tests of `:app:testDebugUnitTest`: 198 tests in 40 classes, 0 failures (with the 5 new `AceHostCallbacksTest`
   cases; the same at `2d0619a` and at `6da6497`); `lintDebug`, `assembleDebug` and `assembleDebugAndroidTest` passed on
@@ -212,13 +269,14 @@ The ten-language entries of `v2.51.0` are in `.changelog/lang_*.json`.
 
 | ABI | CRC32 | SHA-256 | Size (bytes) |
 | --- | --- | --- | ---: |
-| arm64-v8a | 63cc4288 | 19c348fb62a74c4a40869588763f2f13d2ffe467957efbde5ab6af68b9595784 | 18,633,239 |
-| armeabi-v7a | e84fc888 | 90154f2d2a3c9625558614018142e2bb5cd67911c5d6c13f61645be815b6d6a6 | 18,578,941 |
-| universal | a4e07af8 | e3b1360ad9612d4395388c3a3a92a51879808d8b9dacfd04b4a1b34b0ff51b4e | 20,194,068 |
-| x86 | 110d0b33 | ec7cded5089e8803ecd53c3320a8eedda6cfccf011462c55433a3f4aace992c5 | 17,843,268 |
-| x86_64 | 03ddde09 | c6058df39c8383bd113358bf5cc26473f6be4937e8cfd3376cf0666594d093d2 | 18,666,148 |
+| arm64-v8a | a994d481 | 6c3d7faa1c88b952a5b52519078d774973fde7d207fa05ad4350335ea84a0ce0 | 18,792,038 |
+| armeabi-v7a | ac6da763 | 9960be90468977957b34e3d2d3a9fc65c53ded00476eb9a30370d96ef13467db | 18,737,740 |
+| universal | 4f03557f | 2612733c480f7ba77c0a38a97d18b9371c3e03f19dda8c98fcce10d8cac59cac | 20,352,867 |
+| x86 | 424861c2 | 341aaf25b12fc30eccdf878b46d090f1ca7b83218a0bc73edeee208d7f4a32f6 | 18,002,063 |
+| x86_64 | 1c18d1db | 9f6cd8bc0ad5374e66f49edc0b46e216ed39faae7f8158cd9a6026549dcedc82 | 18,824,943 |
 
-The file names are `autojs6-plugin-ace-editor-v2.51.0-<abi>-<crc32>.apk`, built at `6da6497`. They replace the
-candidate of 2026-11-18 (`2d0619a`: arm64-v8a `ca58268f`, armeabi-v7a `a346ba8c`, universal `83197d9c`, x86
-`1adcf8b4`, x86_64 `05ab8140`) and the first one of 2026-11-17 (arm64-v8a `1950b2f4`, x86_64 `a3fefb8d`, ...), neither
-of which was published.
+The file names are `autojs6-plugin-ace-editor-v2.51.0-<abi>-<crc32>.apk`, built at `19419c6` (versionCode 451). They
+replace the unpublished candidates of 2026-11-19 (`6da6497`, versionCode 437: arm64-v8a `63cc4288`, armeabi-v7a
+`e84fc888`, universal `a4e07af8`, x86 `110d0b33`, x86_64 `03ddde09`), 2026-11-18 (`2d0619a`: arm64-v8a `ca58268f`,
+armeabi-v7a `a346ba8c`, universal `83197d9c`, x86 `1adcf8b4`, x86_64 `05ab8140`) and 2026-11-17 (arm64-v8a `1950b2f4`,
+x86_64 `a3fefb8d`, ...).
